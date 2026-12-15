@@ -27,6 +27,7 @@ use crate::providers::conda::CondaProvider;
 use crate::providers::crates::CratesProvider;
 use crate::providers::crossref::CrossrefProvider;
 use crate::providers::datacite::DataCiteProvider;
+use crate::providers::datamuse::DatamuseProvider;
 use crate::providers::dblp::DblpProvider;
 use crate::providers::dbpedia::DbpediaProvider;
 use crate::providers::devto::DevtoProvider;
@@ -36,6 +37,7 @@ use crate::providers::duckduckgo::DuckDuckGoProvider;
 use crate::providers::europepmc::EuropePmcProvider;
 use crate::providers::figshare::FigshareProvider;
 use crate::providers::frankfurter::FrankfurterProvider;
+use crate::providers::freedictionary::FreeDictionaryProvider;
 use crate::providers::gdelt::GdeltProvider;
 use crate::providers::github::GitHubProvider;
 use crate::providers::gutendex::GutendexProvider;
@@ -60,6 +62,7 @@ use crate::providers::openalex::OpenAlexProvider;
 use crate::providers::openfoodfacts::OpenFoodFactsProvider;
 use crate::providers::openlibrary::OpenLibraryProvider;
 use crate::providers::openmeteo::OpenMeteoProvider;
+use crate::providers::opentrivia::OpenTriviaProvider;
 use crate::providers::orcid::OrcidProvider;
 use crate::providers::osf::OsfProvider;
 use crate::providers::packagist::PackagistProvider;
@@ -78,9 +81,11 @@ use crate::providers::wikidata::WikidataProvider;
 use crate::providers::wikimedia::WikimediaProvider;
 use crate::providers::wikimediacommons::WikimediaCommonsProvider;
 use crate::providers::wikisource::WikisourceProvider;
+use crate::providers::wiktionary::WiktionaryProvider;
 use crate::providers::wordpress::WordPressProvider;
 use crate::providers::worldbank::WorldBankProvider;
 use crate::providers::zenodo::ZenodoProvider;
+use crate::providers::zippopotam::ZippopotamProvider;
 use crate::quality;
 use crate::types::{ProviderEntry, ProviderHealth, ProviderStatus, SearchOutcome, SearchResult};
 
@@ -356,6 +361,26 @@ impl Fanout {
                 "lemmy" => {
                     providers.push((name.clone(), Box::new(LemmyProvider::new(config.clone()))))
                 }
+                "freedictionary" => providers.push((
+                    name.clone(),
+                    Box::new(FreeDictionaryProvider::new(config.clone())),
+                )),
+                "wiktionary" => providers.push((
+                    name.clone(),
+                    Box::new(WiktionaryProvider::new(config.clone())),
+                )),
+                "datamuse" => providers.push((
+                    name.clone(),
+                    Box::new(DatamuseProvider::new(config.clone())),
+                )),
+                "opentrivia" => providers.push((
+                    name.clone(),
+                    Box::new(OpenTriviaProvider::new(config.clone())),
+                )),
+                "zippopotam" => providers.push((
+                    name.clone(),
+                    Box::new(ZippopotamProvider::new(config.clone())),
+                )),
                 _ => {}
             }
         }

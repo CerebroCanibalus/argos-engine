@@ -108,6 +108,11 @@ impl Default for Config {
                 "mastodon".into(),
                 "bluesky".into(),
                 "lemmy".into(),
+                "freedictionary".into(),
+                "wiktionary".into(),
+                "datamuse".into(),
+                "opentrivia".into(),
+                "zippopotam".into(),
             ],
             // Two providers in the first wave keeps noisy/low-value HTML
             // engines out of the common path; fallback then escalates to five.
@@ -258,6 +263,11 @@ mod tests {
                 "mastodon",
                 "bluesky",
                 "lemmy",
+                "freedictionary",
+                "wiktionary",
+                "datamuse",
+                "opentrivia",
+                "zippopotam",
             ]
         );
         assert_eq!(config.metasearch_initial, 2);

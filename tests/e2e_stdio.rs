@@ -237,3 +237,47 @@ async fn search_rejects_bad_arguments_before_contacting_any_provider() {
     }
     host.shutdown().await;
 }
+
+#[tokio::test]
+async fn research_rejects_bad_arguments_before_contacting_any_provider() {
+    let mut host = Host::spawn().await;
+    host.initialize(1).await;
+    host.send(r#"{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}"#)
+        .await;
+
+    let cases: Vec<(&str, u64, &str)> = vec![
+        (
+            "empty query",
+            2,
+            r#"{"name":"research","arguments":{"query":"  "}}"#,
+        ),
+        (
+            "unknown profile",
+            3,
+            r#"{"name":"research","arguments":{"query":"rust","profile":"inventado"}}"#,
+        ),
+        (
+            "malformed domain",
+            4,
+            r#"{"name":"research","arguments":{"query":"rust","domains":["example.com) OR (site:other.test"]}}"#,
+        ),
+        (
+            "bad freshness",
+            5,
+            r#"{"name":"research","arguments":{"query":"rust","freshness":"yesterday"}}"#,
+        ),
+    ];
+
+    for (label, id, arguments) in cases {
+        host.send(&format!(
+            r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{arguments}}}"#
+        ))
+        .await;
+        let response = host.receive(id).await;
+        assert!(
+            response["error"].is_object(),
+            "{label} must be rejected, got {response:?}"
+        );
+    }
+    host.shutdown().await;
+}
