@@ -44,7 +44,11 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
         .items
         .into_iter()
         .filter_map(|item| {
-            let title = item.title.as_deref().map(str::trim).filter(|t| !t.is_empty())?;
+            let title = item
+                .title
+                .as_deref()
+                .map(str::trim)
+                .filter(|t| !t.is_empty())?;
             let url = item
                 .link
                 .as_deref()
@@ -80,7 +84,10 @@ pub struct StackExchangeProvider {
 
 impl StackExchangeProvider {
     pub fn new(config: Config, site: impl Into<String>) -> Self {
-        Self { config, site: site.into() }
+        Self {
+            config,
+            site: site.into(),
+        }
     }
 }
 

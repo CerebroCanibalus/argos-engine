@@ -49,7 +49,11 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
         .bindings
         .into_iter()
         .filter_map(|b| {
-            let uri = b.s.as_ref().and_then(|v| v.value.as_deref()).map(str::trim).filter(|u| !u.is_empty())?;
+            let uri =
+                b.s.as_ref()
+                    .and_then(|v| v.value.as_deref())
+                    .map(str::trim)
+                    .filter(|u| !u.is_empty())?;
             let title = b
                 .label
                 .as_ref()
@@ -58,7 +62,13 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
                 .filter(|t| !t.is_empty())
                 .unwrap_or(uri);
             let mut snippet = String::new();
-            if let Some(comment) = b.comment.as_ref().and_then(|v| v.value.as_deref()).map(str::trim).filter(|c| !c.is_empty()) {
+            if let Some(comment) = b
+                .comment
+                .as_ref()
+                .and_then(|v| v.value.as_deref())
+                .map(str::trim)
+                .filter(|c| !c.is_empty())
+            {
                 snippet.push_str(comment);
                 snippet.push_str(". ");
             }
@@ -127,7 +137,10 @@ impl SearchProvider for DbpediaProvider {
         let sparql = "SELECT ?s WHERE { ?s rdfs:label ?l } LIMIT 1".to_string();
         match api_client()
             .get(ENDPOINT)
-            .query(&[("query", sparql), ("format", "application/sparql-results+json".to_string())])
+            .query(&[
+                ("query", sparql),
+                ("format", "application/sparql-results+json".to_string()),
+            ])
             .timeout(self.config.ping_timeout)
             .send()
             .await
@@ -160,8 +173,15 @@ mod tests {
         let results = parse_results(FIXTURE).expect("fixture must parse");
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].title, "Rust (programming language)");
-        assert!(results[0].snippet.contains("A systems programming language."));
-        assert_eq!(results[0].url, "http://dbpedia.org/resource/Rust_(programming_language)");
+        assert!(
+            results[0]
+                .snippet
+                .contains("A systems programming language.")
+        );
+        assert_eq!(
+            results[0].url,
+            "http://dbpedia.org/resource/Rust_(programming_language)"
+        );
     }
 
     #[test]

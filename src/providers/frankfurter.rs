@@ -26,8 +26,18 @@ struct RawResponse {
 pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosError> {
     let parsed: RawResponse = flojo_mcp::serde_json::from_str(payload)
         .map_err(|ex| ArgosError::Decode(ex.to_string()))?;
-    let base = parsed.base.as_deref().map(str::trim).filter(|b| !b.is_empty()).unwrap_or("EUR");
-    let date = parsed.date.as_deref().map(str::trim).filter(|d| !d.is_empty()).unwrap_or("");
+    let base = parsed
+        .base
+        .as_deref()
+        .map(str::trim)
+        .filter(|b| !b.is_empty())
+        .unwrap_or("EUR");
+    let date = parsed
+        .date
+        .as_deref()
+        .map(str::trim)
+        .filter(|d| !d.is_empty())
+        .unwrap_or("");
     let rates = parsed.rates.unwrap_or_default();
     if rates.is_empty() {
         return Ok(Vec::new());
@@ -68,14 +78,16 @@ impl SearchProvider for FrankfurterProvider {
         // Query is expected to be like "USD to EUR" or just "USD"; default target EUR.
         let parts: Vec<&str> = query.split_whitespace().collect();
         let base = parts.first().copied().unwrap_or("EUR").to_uppercase();
-        let target = parts.get(2).or(parts.get(1)).copied().unwrap_or("USD").to_uppercase();
+        let target = parts
+            .get(2)
+            .or(parts.get(1))
+            .copied()
+            .unwrap_or("USD")
+            .to_uppercase();
         let per_page = limit.clamp(1, 50);
         let response = api_client()
             .get(format!("{ENDPOINT}/latest"))
-            .query(&[
-                ("from", base.clone()),
-                ("to", target.clone()),
-            ])
+            .query(&[("from", base.clone()), ("to", target.clone())])
             .timeout(self.config.request_timeout)
             .send()
             .await
@@ -134,8 +146,16 @@ mod tests {
     fn parses_rates() {
         let results = parse_results(FIXTURE).expect("fixture must parse");
         assert_eq!(results.len(), 2);
-        assert!(results.iter().any(|r| r.title == "EUR -> USD" && r.snippet.contains("1 EUR = 1.09 USD")));
-        assert!(results.iter().any(|r| r.title == "EUR -> GBP" && r.snippet.contains("Date: 2024-01-15")));
+        assert!(
+            results
+                .iter()
+                .any(|r| r.title == "EUR -> USD" && r.snippet.contains("1 EUR = 1.09 USD"))
+        );
+        assert!(
+            results
+                .iter()
+                .any(|r| r.title == "EUR -> GBP" && r.snippet.contains("Date: 2024-01-15"))
+        );
     }
 
     #[test]

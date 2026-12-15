@@ -73,6 +73,36 @@ pub enum ProviderStatus {
     Unreachable { message: String },
 }
 
+/// Cross-query research outcome: fused results from several heuristic
+/// sub-queries, plus the queries that were run and aggregate stats.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+pub struct ResearchOutcome {
+    /// Fused results, deduplicated by URL across all sub-queries.
+    pub results: Vec<SearchResult>,
+    /// Sub-queries that were actually executed (deduplicated).
+    pub queries: Vec<String>,
+    /// One entry per provider that contributed across the fan-out.
+    pub providers: Vec<ProviderEntry>,
+    /// Human-readable warnings aggregated from every sub-query.
+    pub warnings: Vec<String>,
+    /// Aggregate statistics about the fan-out.
+    pub stats: ResearchStats,
+}
+
+/// Aggregate statistics for one [`research`] call.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+pub struct ResearchStats {
+    /// Number of sub-queries executed.
+    pub queries_run: usize,
+    /// Number of distinct source hosts in the final result set.
+    pub unique_sources: usize,
+    /// Number of final results that appeared in more than one sub-query
+    /// (a proxy for cross-query consensus).
+    pub overlap: usize,
+    /// Total raw results before cross-query dedup.
+    pub total_raw: usize,
+}
+
 /// Engine health and configuration status.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
 pub struct Status {

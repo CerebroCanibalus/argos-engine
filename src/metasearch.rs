@@ -1262,7 +1262,28 @@ mod tests {
 
         // Members are ordered by measured trust, and families must not leak into
         // each other: an academic search must never spend HTML engine quota.
-        assert_eq!(general.members(), vec!["wikidata", "wikimedia", "openlibrary", "internetarchive", "duckduckgo", "gutendex", "itunes", "nominatim", "dbpedia", "restcountries", "musicbrainz", "wikisource", "openfoodfacts", "wikimediacommons", "brave", "hashnode", "bing"]);
+        assert_eq!(
+            general.members(),
+            vec![
+                "wikidata",
+                "wikimedia",
+                "openlibrary",
+                "internetarchive",
+                "duckduckgo",
+                "gutendex",
+                "itunes",
+                "nominatim",
+                "dbpedia",
+                "restcountries",
+                "musicbrainz",
+                "wikisource",
+                "openfoodfacts",
+                "wikimediacommons",
+                "brave",
+                "hashnode",
+                "bing"
+            ]
+        );
         assert_eq!(
             academic.members(),
             vec![
@@ -1315,7 +1336,16 @@ mod tests {
         );
         assert_eq!(
             news.members(),
-            vec!["hackernews", "lobsters", "devto", "gdelt", "reddit", "mastodon", "bluesky", "lemmy"]
+            vec![
+                "hackernews",
+                "lobsters",
+                "devto",
+                "gdelt",
+                "reddit",
+                "mastodon",
+                "bluesky",
+                "lemmy"
+            ]
         );
         assert_eq!(
             knowledge.members(),

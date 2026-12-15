@@ -89,9 +89,29 @@ pub fn matches_domains(url: &str, domains: &[String]) -> bool {
 /// Terms that are too generic to distinguish relevant from irrelevant results
 /// on their own. A match on one of these alone carries almost no signal.
 const GENERIC_PROGRAMMING: &[&str] = &[
-    "rust", "code", "programming", "language", "software", "library", "tool",
-    "system", "data", "new", "best", "free", "open", "source", "web", "app",
-    "project", "docs", "documentation", "guide", "tutorial", "learn", "book",
+    "rust",
+    "code",
+    "programming",
+    "language",
+    "software",
+    "library",
+    "tool",
+    "system",
+    "data",
+    "new",
+    "best",
+    "free",
+    "open",
+    "source",
+    "web",
+    "app",
+    "project",
+    "docs",
+    "documentation",
+    "guide",
+    "tutorial",
+    "learn",
+    "book",
 ];
 
 /// Weight of a query term: longer and more specific terms weigh more.
@@ -123,7 +143,7 @@ pub fn relevance_score(query: &str, result: &SearchResult) -> f64 {
     let bigram_bonus = if terms.len() >= 2 && has_bigram_match(query, result) {
         0.15
     } else if terms.len() >= 2 {
--0.05
+        -0.05
     } else {
         0.0
     };
@@ -165,17 +185,12 @@ pub fn relevance_score(query: &str, result: &SearchResult) -> f64 {
 /// for a query about the Rust language.
 pub fn min_relevance_score(query: &str) -> f64 {
     let terms = meaningful_terms(query);
-    if terms.len() <= 1 {
-        0.0
-    } else {
-        0.1
-    }
+    if terms.len() <= 1 { 0.0 } else { 0.1 }
 }
 
 pub fn is_relevant(query: &str, result: &SearchResult) -> bool {
     relevance_score(query, result) >= min_relevance_score(query)
 }
-
 
 /// Whether any adjacent word-pair (bigram) from the query appears in the result.
 ///
@@ -187,11 +202,8 @@ pub fn has_bigram_match(query: &str, result: &SearchResult) -> bool {
     if terms.len() < 2 {
         return true;
     }
-    let haystack = format!(
-        "{} {} {}",
-        result.title, result.snippet, result.url
-    )
-    .to_ascii_lowercase();
+    let haystack =
+        format!("{} {} {}", result.title, result.snippet, result.url).to_ascii_lowercase();
     for i in 0..terms.len() - 1 {
         let bigram = format!("{} {}", terms[i], terms[i + 1]);
         if haystack.contains(&bigram) {
@@ -245,7 +257,7 @@ mod tests {
             snippet: snippet.into(),
             engine: Some("test".into()),
             published_at: None,
-}
+        }
     }
 
     #[test]

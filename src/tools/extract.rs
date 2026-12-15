@@ -158,7 +158,18 @@ fn collect_text(node: scraper::ElementRef, skip: &[&str], out: &mut String) {
     // Block-level elements get a newline separator
     let block = matches!(
         name,
-        "p" | "div" | "section" | "article" | "li" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "br" | "tr"
+        "p" | "div"
+            | "section"
+            | "article"
+            | "li"
+            | "h1"
+            | "h2"
+            | "h3"
+            | "h4"
+            | "h5"
+            | "h6"
+            | "br"
+            | "tr"
     );
     if block && !out.is_empty() && !out.ends_with('\n') {
         out.push('\n');
@@ -182,10 +193,7 @@ fn collect_text(node: scraper::ElementRef, skip: &[&str], out: &mut String) {
     idempotent_hint = true,
     open_world_hint = true
 )]
-pub async fn extract(
-    url: String,
-    max_chars: Option<usize>,
-) -> Result<ExtractOutcome, ToolError> {
+pub async fn extract(url: String, max_chars: Option<usize>) -> Result<ExtractOutcome, ToolError> {
     let url = url.trim().to_string();
     if url.is_empty() {
         return Err(ArgosError::InvalidQuery("url must not be empty".into()).into());
@@ -253,7 +261,8 @@ pub async fn extract(
             cause: ex.to_string(),
         })?;
 
-    let (title, text) = if content_type.contains("text/html") || body.trim_start().starts_with('<') {
+    let (title, text) = if content_type.contains("text/html") || body.trim_start().starts_with('<')
+    {
         extract_text(&body)
     } else {
         // Plain text / JSON: return as-is (truncated later).

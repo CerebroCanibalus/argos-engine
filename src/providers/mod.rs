@@ -10,31 +10,20 @@
 //! can fail over.
 
 pub mod arxiv;
-pub mod mastodon;
-pub mod lemmy;
-pub mod bluesky;
-pub mod wikisource;
-pub mod wikimediacommons;
-pub mod usgs;
-pub mod stackexchange;
-pub mod repology;
-pub mod openmeteo;
-pub mod itunes;
-pub mod hashnode;
-pub mod frankfurter;
-pub mod dbpedia;
-pub mod conda;
 pub mod aur;
 pub mod base;
 pub mod bing;
 pub mod biorxiv;
+pub mod bluesky;
 pub mod brave;
 pub mod clinicaltrials;
 pub mod coingecko;
+pub mod conda;
 pub mod crates;
 pub mod crossref;
 pub mod datacite;
 pub mod dblp;
+pub mod dbpedia;
 pub mod devto;
 pub mod doaj;
 pub mod dockerhub;
@@ -42,15 +31,20 @@ pub mod duckduckgo;
 pub mod europepmc;
 pub mod fanout;
 pub mod figshare;
+pub mod frankfurter;
 pub mod gdelt;
 pub mod github;
 pub mod gutendex;
 pub mod hackernews;
 pub mod hal;
+pub mod hashnode;
 pub mod hex;
 pub mod homebrew;
 pub mod internetarchive;
+pub mod itunes;
+pub mod lemmy;
 pub mod lobsters;
+pub mod mastodon;
 pub mod maven;
 pub mod metacpan;
 pub mod musicbrainz;
@@ -61,18 +55,24 @@ pub mod openaire;
 pub mod openalex;
 pub mod openfoodfacts;
 pub mod openlibrary;
+pub mod openmeteo;
 pub mod orcid;
 pub mod osf;
 pub mod packagist;
 pub mod plos;
 pub mod pubmed;
 pub mod reddit;
+pub mod repology;
 pub mod restcountries;
 pub mod rubygems;
 pub mod semantic_scholar;
+pub mod stackexchange;
 pub mod stackoverflow;
+pub mod usgs;
 pub mod wikidata;
 pub mod wikimedia;
+pub mod wikimediacommons;
+pub mod wikisource;
 pub mod wordpress;
 pub mod worldbank;
 pub mod zenodo;
@@ -201,7 +201,7 @@ pub(crate) fn build_result(engine: &str, url: &str, title: &str, snippet: &str) 
         .0,
         engine: Some(engine.to_string()),
         published_at: None,
-}
+    }
 }
 
 /// Map a non-success status from a public API onto Argos' typed errors.

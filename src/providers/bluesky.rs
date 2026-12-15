@@ -53,7 +53,11 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
         .into_iter()
         .filter_map(|p| {
             let record = p.record.unwrap_or_default();
-            let text = record.text.as_deref().map(str::trim).filter(|t| !t.is_empty())?;
+            let text = record
+                .text
+                .as_deref()
+                .map(str::trim)
+                .filter(|t| !t.is_empty())?;
             let title = text.chars().take(80).collect::<String>();
             let url = p
                 .uri
@@ -73,10 +77,21 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
             let mut snippet = String::new();
             snippet.push_str(text);
             snippet.push_str(". ");
-            if let Some(author) = p.author.as_ref().and_then(|a| a.handle.as_deref()).map(str::trim).filter(|h| !h.is_empty()) {
+            if let Some(author) = p
+                .author
+                .as_ref()
+                .and_then(|a| a.handle.as_deref())
+                .map(str::trim)
+                .filter(|h| !h.is_empty())
+            {
                 snippet.push_str(&format!("By @{author}. "));
             }
-            if let Some(date) = record.created_at.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
+            if let Some(date) = record
+                .created_at
+                .as_deref()
+                .map(str::trim)
+                .filter(|d| !d.is_empty())
+            {
                 snippet.push_str(&format!("{date}. "));
             }
             if let Some(likes) = p.like_count {
@@ -108,10 +123,7 @@ impl SearchProvider for BlueskyProvider {
         let per_page = limit.clamp(1, 100);
         let response = api_client()
             .get(ENDPOINT)
-            .query(&[
-                ("q", query.to_string()),
-                ("limit", per_page.to_string()),
-            ])
+            .query(&[("q", query.to_string()), ("limit", per_page.to_string())])
             .timeout(self.config.request_timeout)
             .send()
             .await
@@ -180,7 +192,10 @@ mod tests {
         assert!(results[0].snippet.contains("Rust is great for systems."));
         assert!(results[0].snippet.contains("By @alice.bsky.social."));
         assert!(results[0].snippet.contains("42 likes."));
-        assert_eq!(results[0].url, "https://bsky.app/profile/alice.bsky.social/post/xyz");
+        assert_eq!(
+            results[0].url,
+            "https://bsky.app/profile/alice.bsky.social/post/xyz"
+        );
     }
 
     #[test]

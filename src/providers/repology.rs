@@ -24,7 +24,8 @@ struct RawProject {
 pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosError> {
     // Repology returns an object keyed by project name.
     let parsed: std::collections::BTreeMap<String, Vec<RawProject>> =
-        flojo_mcp::serde_json::from_str(payload).map_err(|ex| ArgosError::Decode(ex.to_string()))?;
+        flojo_mcp::serde_json::from_str(payload)
+            .map_err(|ex| ArgosError::Decode(ex.to_string()))?;
     let mut results = Vec::new();
     for (name, entries) in parsed.into_iter() {
         if name.trim().is_empty() {
@@ -33,10 +34,20 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
         let entry = entries.into_iter().next().unwrap_or_default();
         let url = format!("https://repology.org/project/{name}/versions");
         let mut snippet = String::new();
-        if let Some(version) = entry.version.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+        if let Some(version) = entry
+            .version
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+        {
             snippet.push_str(&format!("v{version}. "));
         }
-        if let Some(repo) = entry.repo.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
+        if let Some(repo) = entry
+            .repo
+            .as_deref()
+            .map(str::trim)
+            .filter(|r| !r.is_empty())
+        {
             snippet.push_str(&format!("Repo: {repo}. "));
         }
         results.push(build_result(ENGINE, &url, &name, &snippet));
@@ -126,7 +137,11 @@ mod tests {
     fn parses_projects() {
         let results = parse_results(FIXTURE).expect("fixture must parse");
         assert_eq!(results.len(), 2);
-        assert!(results.iter().any(|r| r.title == "rust" && r.snippet.contains("v1.75.0.")));
+        assert!(
+            results
+                .iter()
+                .any(|r| r.title == "rust" && r.snippet.contains("v1.75.0."))
+        );
         assert!(results.iter().any(|r| r.title == "python"));
     }
 

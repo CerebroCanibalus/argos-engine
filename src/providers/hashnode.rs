@@ -69,7 +69,11 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
         .into_iter()
         .filter_map(|e| {
             let node = e.node.unwrap_or_default();
-            let title = node.title.as_deref().map(str::trim).filter(|t| !t.is_empty())?;
+            let title = node
+                .title
+                .as_deref()
+                .map(str::trim)
+                .filter(|t| !t.is_empty())?;
             let url = node
                 .url
                 .as_deref()
@@ -83,11 +87,22 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
                         .unwrap_or_else(|| "https://hashnode.com".to_string())
                 });
             let mut snippet = String::new();
-            if let Some(brief) = node.brief.as_deref().map(str::trim).filter(|b| !b.is_empty()) {
+            if let Some(brief) = node
+                .brief
+                .as_deref()
+                .map(str::trim)
+                .filter(|b| !b.is_empty())
+            {
                 snippet.push_str(brief);
                 snippet.push_str(". ");
             }
-            if let Some(author) = node.author.as_ref().and_then(|a| a.username.as_deref()).map(str::trim).filter(|a| !a.is_empty()) {
+            if let Some(author) = node
+                .author
+                .as_ref()
+                .and_then(|a| a.username.as_deref())
+                .map(str::trim)
+                .filter(|a| !a.is_empty())
+            {
                 snippet.push_str(&format!("By {author}. "));
             }
             Some(build_result(ENGINE, &url, title, &snippet))
@@ -194,7 +209,10 @@ mod tests {
         assert_eq!(results[0].title, "Building a Rust async runtime");
         assert!(results[0].snippet.contains("A walkthrough of tokio."));
         assert!(results[0].snippet.contains("By alice."));
-        assert_eq!(results[0].url, "https://hashnode.com/post/rust-async-runtime");
+        assert_eq!(
+            results[0].url,
+            "https://hashnode.com/post/rust-async-runtime"
+        );
     }
 
     #[test]

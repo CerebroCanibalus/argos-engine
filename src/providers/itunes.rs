@@ -63,16 +63,37 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
                 .map(str::to_string)
                 .unwrap_or_else(|| "https://itunes.apple.com".to_string());
             let mut snippet = String::new();
-            if let Some(artist) = item.artist_name.as_deref().map(str::trim).filter(|a| !a.is_empty()) {
+            if let Some(artist) = item
+                .artist_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|a| !a.is_empty())
+            {
                 snippet.push_str(&format!("{artist}. "));
             }
-            if let Some(kind) = item.kind.as_deref().or(item.wrapper_type.as_deref()).map(str::trim).filter(|k| !k.is_empty()) {
+            if let Some(kind) = item
+                .kind
+                .as_deref()
+                .or(item.wrapper_type.as_deref())
+                .map(str::trim)
+                .filter(|k| !k.is_empty())
+            {
                 snippet.push_str(&format!("Type: {kind}. "));
             }
-            if let Some(genre) = item.genre.as_deref().map(str::trim).filter(|g| !g.is_empty()) {
+            if let Some(genre) = item
+                .genre
+                .as_deref()
+                .map(str::trim)
+                .filter(|g| !g.is_empty())
+            {
                 snippet.push_str(&format!("Genre: {genre}. "));
             }
-            if let Some(date) = item.release_date.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
+            if let Some(date) = item
+                .release_date
+                .as_deref()
+                .map(str::trim)
+                .filter(|d| !d.is_empty())
+            {
                 snippet.push_str(&format!("{date}. "));
             }
             Some(build_result(ENGINE, &url, title, &snippet))
@@ -177,7 +198,10 @@ mod tests {
         assert!(results[0].snippet.contains("Type: book."));
         assert!(results[0].snippet.contains("Genre: Computers."));
         assert!(results[0].snippet.contains("2021-09-01."));
-        assert_eq!(results[0].url, "https://books.apple.com/us/book/rust-in-action/id123");
+        assert_eq!(
+            results[0].url,
+            "https://books.apple.com/us/book/rust-in-action/id123"
+        );
     }
 
     #[test]

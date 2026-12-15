@@ -10,6 +10,7 @@ mod metasearch;
 mod providers;
 mod quality;
 mod query_rewrite;
+mod research;
 mod tools;
 mod types;
 
@@ -91,6 +92,10 @@ mod tests {
         assert!(
             names.iter().any(|n| n == "extract"),
             "extract tool missing: {names:?}"
+        );
+        assert!(
+            names.iter().any(|n| n == "research"),
+            "research tool missing: {names:?}"
         );
     }
 }

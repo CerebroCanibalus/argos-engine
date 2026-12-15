@@ -62,7 +62,11 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
         .statuses
         .into_iter()
         .filter_map(|s| {
-            let raw_content = s.content.as_deref().map(str::trim).filter(|c| !c.is_empty())?;
+            let raw_content = s
+                .content
+                .as_deref()
+                .map(str::trim)
+                .filter(|c| !c.is_empty())?;
             let text = strip_html(raw_content);
             let title = text.chars().take(80).collect::<String>();
             if title.trim().is_empty() {
@@ -78,10 +82,21 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
             let mut snippet = String::new();
             snippet.push_str(&text);
             snippet.push_str(". ");
-            if let Some(acct) = s.account.as_ref().and_then(|a| a.acct.as_deref()).map(str::trim).filter(|a| !a.is_empty()) {
+            if let Some(acct) = s
+                .account
+                .as_ref()
+                .and_then(|a| a.acct.as_deref())
+                .map(str::trim)
+                .filter(|a| !a.is_empty())
+            {
                 snippet.push_str(&format!("By @{acct}. "));
             }
-            if let Some(date) = s.created_at.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
+            if let Some(date) = s
+                .created_at
+                .as_deref()
+                .map(str::trim)
+                .filter(|d| !d.is_empty())
+            {
                 snippet.push_str(&format!("{date}. "));
             }
             if let Some(fav) = s.favourites_count {
@@ -147,7 +162,11 @@ impl SearchProvider for MastodonProvider {
     async fn health(&self) -> bool {
         match api_client()
             .get(ENDPOINT)
-            .query(&[("q", "rust".to_string()), ("type", "statuses".to_string()), ("limit", "1".to_string())])
+            .query(&[
+                ("q", "rust".to_string()),
+                ("type", "statuses".to_string()),
+                ("limit", "1".to_string()),
+            ])
             .timeout(self.config.ping_timeout)
             .send()
             .await
@@ -180,7 +199,11 @@ mod tests {
         let results = parse_results(FIXTURE).expect("fixture must parse");
         assert_eq!(results.len(), 1);
         assert!(results[0].title.contains("Rust is great"));
-        assert!(results[0].snippet.contains("Rust is great for systems programming."));
+        assert!(
+            results[0]
+                .snippet
+                .contains("Rust is great for systems programming.")
+        );
         assert!(results[0].snippet.contains("By @alice."));
         assert!(results[0].snippet.contains("42 favs."));
         assert_eq!(results[0].url, "https://mastodon.social/@alice/123");

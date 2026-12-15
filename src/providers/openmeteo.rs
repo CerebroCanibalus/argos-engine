@@ -85,7 +85,10 @@ impl SearchProvider for OpenMeteoProvider {
             .query(&[
                 ("latitude", lat.to_string()),
                 ("longitude", lon.to_string()),
-                ("current", "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code".to_string()),
+                (
+                    "current",
+                    "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code".to_string(),
+                ),
             ])
             .timeout(self.config.request_timeout)
             .send()

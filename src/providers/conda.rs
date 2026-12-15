@@ -30,7 +30,12 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
         .into_iter()
         .filter_map(|r| {
             let name = r.name.as_deref().map(str::trim).filter(|n| !n.is_empty())?;
-            let owner = r.owner.as_deref().map(str::trim).filter(|o| !o.is_empty()).unwrap_or("");
+            let owner = r
+                .owner
+                .as_deref()
+                .map(str::trim)
+                .filter(|o| !o.is_empty())
+                .unwrap_or("");
             let full = if owner.is_empty() {
                 name.to_string()
             } else {
@@ -38,7 +43,12 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
             };
             let url = format!("https://anaconda.org/{full}");
             let mut snippet = String::new();
-            if let Some(summary) = r.summary.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            if let Some(summary) = r
+                .summary
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
                 snippet.push_str(summary);
                 snippet.push_str(". ");
             }
@@ -68,10 +78,7 @@ impl SearchProvider for CondaProvider {
         let per_page = limit.clamp(1, 100);
         let response = api_client()
             .get(ENDPOINT)
-            .query(&[
-                ("name", query.to_string()),
-                ("page", page.to_string()),
-            ])
+            .query(&[("name", query.to_string()), ("page", page.to_string())])
             .timeout(self.config.request_timeout)
             .send()
             .await
@@ -134,7 +141,11 @@ mod tests {
         let results = parse_results(FIXTURE).expect("fixture must parse");
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].title, "conda-forge/numpy");
-        assert!(results[0].snippet.contains("Fundamental package for array computing."));
+        assert!(
+            results[0]
+                .snippet
+                .contains("Fundamental package for array computing.")
+        );
         assert_eq!(results[0].url, "https://anaconda.org/conda-forge/numpy");
     }
 

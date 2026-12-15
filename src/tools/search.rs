@@ -37,7 +37,11 @@ pub async fn search(
         .unwrap_or(crate::metasearch::DEFAULT_PROFILE)
         .to_ascii_lowercase();
 
-    let freshness = match freshness.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+    let freshness = match freshness
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+    {
         None => None,
         Some(value) => {
             let value = value.to_ascii_lowercase();
@@ -47,7 +51,7 @@ pub async fn search(
                     return Err(ArgosError::InvalidQuery(format!(
                         "freshness must be one of day, week, month, year, all (got {value:?})"
                     ))
-                    .into())
+                    .into());
                 }
             }
         }
@@ -78,21 +82,24 @@ pub async fn search(
     if let Some(freshness) = freshness.as_deref()
         && freshness != "all"
     {
-            let current_year: i32 = 2026;
-            let min_year = if freshness == "year" { current_year - 1 } else { current_year };
-            outcome.results.retain(|r| {
-                let year = r
-                    .published_at
-                    .as_deref()
-                    .and_then(extract_year)
-                    .or_else(|| extract_year(&format!("{} {} {}", r.title, r.snippet, r.url)));
-                year.is_none_or(|y| y >= min_year)
-            });
+        let current_year: i32 = 2026;
+        let min_year = if freshness == "year" {
+            current_year - 1
+        } else {
+            current_year
+        };
+        outcome.results.retain(|r| {
+            let year = r
+                .published_at
+                .as_deref()
+                .and_then(extract_year)
+                .or_else(|| extract_year(&format!("{} {} {}", r.title, r.snippet, r.url)));
+            year.is_none_or(|y| y >= min_year)
+        });
     }
 
     Ok(outcome)
 }
-
 
 #[allow(clippy::collapsible_if)]
 fn extract_year(text: &str) -> Option<i32> {

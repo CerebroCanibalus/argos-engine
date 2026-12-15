@@ -68,7 +68,12 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
             if let Some(comments) = p.num_comments {
                 snippet.push_str(&format!("{comments} comments. "));
             }
-            if let Some(date) = p.published.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
+            if let Some(date) = p
+                .published
+                .as_deref()
+                .map(str::trim)
+                .filter(|d| !d.is_empty())
+            {
                 snippet.push_str(&format!("{date}. "));
             }
             Some(build_result(ENGINE, &url, title, &snippet))
@@ -132,7 +137,11 @@ impl SearchProvider for LemmyProvider {
     async fn health(&self) -> bool {
         match api_client()
             .get(ENDPOINT)
-            .query(&[("q", "rust".to_string()), ("type_", "Posts".to_string()), ("limit", "1".to_string())])
+            .query(&[
+                ("q", "rust".to_string()),
+                ("type_", "Posts".to_string()),
+                ("limit", "1".to_string()),
+            ])
             .timeout(self.config.ping_timeout)
             .send()
             .await

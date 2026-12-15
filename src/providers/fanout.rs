@@ -19,28 +19,36 @@ use crate::providers::aur::AurProvider;
 use crate::providers::base::BaseProvider;
 use crate::providers::bing::BingProvider;
 use crate::providers::biorxiv::BioRxivProvider;
+use crate::providers::bluesky::BlueskyProvider;
 use crate::providers::brave::BraveProvider;
 use crate::providers::clinicaltrials::ClinicalTrialsProvider;
 use crate::providers::coingecko::CoinGeckoProvider;
+use crate::providers::conda::CondaProvider;
 use crate::providers::crates::CratesProvider;
 use crate::providers::crossref::CrossrefProvider;
 use crate::providers::datacite::DataCiteProvider;
 use crate::providers::dblp::DblpProvider;
+use crate::providers::dbpedia::DbpediaProvider;
 use crate::providers::devto::DevtoProvider;
 use crate::providers::doaj::DoajProvider;
 use crate::providers::dockerhub::DockerHubProvider;
 use crate::providers::duckduckgo::DuckDuckGoProvider;
 use crate::providers::europepmc::EuropePmcProvider;
 use crate::providers::figshare::FigshareProvider;
+use crate::providers::frankfurter::FrankfurterProvider;
 use crate::providers::gdelt::GdeltProvider;
 use crate::providers::github::GitHubProvider;
 use crate::providers::gutendex::GutendexProvider;
 use crate::providers::hackernews::HackerNewsProvider;
 use crate::providers::hal::HalProvider;
+use crate::providers::hashnode::HashnodeProvider;
 use crate::providers::hex::HexProvider;
 use crate::providers::homebrew::HomebrewProvider;
 use crate::providers::internetarchive::InternetArchiveProvider;
+use crate::providers::itunes::ItunesProvider;
+use crate::providers::lemmy::LemmyProvider;
 use crate::providers::lobsters::LobstersProvider;
+use crate::providers::mastodon::MastodonProvider;
 use crate::providers::maven::MavenProvider;
 use crate::providers::metacpan::MetacpanProvider;
 use crate::providers::musicbrainz::MusicBrainzProvider;
@@ -51,6 +59,7 @@ use crate::providers::openaire::OpenaireProvider;
 use crate::providers::openalex::OpenAlexProvider;
 use crate::providers::openfoodfacts::OpenFoodFactsProvider;
 use crate::providers::openlibrary::OpenLibraryProvider;
+use crate::providers::openmeteo::OpenMeteoProvider;
 use crate::providers::orcid::OrcidProvider;
 use crate::providers::osf::OsfProvider;
 use crate::providers::packagist::PackagistProvider;
@@ -58,26 +67,17 @@ use crate::providers::plos::PlosProvider;
 use crate::providers::provider_trusts_relevance;
 use crate::providers::pubmed::PubmedProvider;
 use crate::providers::reddit::RedditProvider;
+use crate::providers::repology::RepologyProvider;
 use crate::providers::restcountries::RestCountriesProvider;
 use crate::providers::rubygems::RubygemsProvider;
 use crate::providers::semantic_scholar::SemanticScholarProvider;
+use crate::providers::stackexchange::StackExchangeProvider;
 use crate::providers::stackoverflow::StackOverflowProvider;
+use crate::providers::usgs::UsgsProvider;
 use crate::providers::wikidata::WikidataProvider;
 use crate::providers::wikimedia::WikimediaProvider;
-use crate::providers::mastodon::MastodonProvider;
-use crate::providers::lemmy::LemmyProvider;
-use crate::providers::bluesky::BlueskyProvider;
-use crate::providers::wikisource::WikisourceProvider;
 use crate::providers::wikimediacommons::WikimediaCommonsProvider;
-use crate::providers::usgs::UsgsProvider;
-use crate::providers::stackexchange::StackExchangeProvider;
-use crate::providers::repology::RepologyProvider;
-use crate::providers::openmeteo::OpenMeteoProvider;
-use crate::providers::itunes::ItunesProvider;
-use crate::providers::hashnode::HashnodeProvider;
-use crate::providers::frankfurter::FrankfurterProvider;
-use crate::providers::dbpedia::DbpediaProvider;
-use crate::providers::conda::CondaProvider;
+use crate::providers::wikisource::WikisourceProvider;
 use crate::providers::wordpress::WordPressProvider;
 use crate::providers::worldbank::WorldBankProvider;
 use crate::providers::zenodo::ZenodoProvider;
@@ -176,14 +176,12 @@ impl Fanout {
                 "usgs" => {
                     providers.push((name.clone(), Box::new(UsgsProvider::new(config.clone()))))
                 }
-                "itunes" => providers.push((
-                    name.clone(),
-                    Box::new(ItunesProvider::new(config.clone())),
-                )),
-                "dbpedia" => providers.push((
-                    name.clone(),
-                    Box::new(DbpediaProvider::new(config.clone())),
-                )),
+                "itunes" => {
+                    providers.push((name.clone(), Box::new(ItunesProvider::new(config.clone()))))
+                }
+                "dbpedia" => {
+                    providers.push((name.clone(), Box::new(DbpediaProvider::new(config.clone()))))
+                }
                 "wikisource" => providers.push((
                     name.clone(),
                     Box::new(WikisourceProvider::new(config.clone())),
@@ -221,7 +219,10 @@ impl Fanout {
                 )),
                 "physics" => providers.push((
                     name.clone(),
-                    Box::new(StackExchangeProvider::new(config.clone(), "physics.stackexchange")),
+                    Box::new(StackExchangeProvider::new(
+                        config.clone(),
+                        "physics.stackexchange",
+                    )),
                 )),
                 "internetarchive" => providers.push((
                     name.clone(),
@@ -349,10 +350,9 @@ impl Fanout {
                     name.clone(),
                     Box::new(MastodonProvider::new(config.clone())),
                 )),
-                "bluesky" => providers.push((
-                    name.clone(),
-                    Box::new(BlueskyProvider::new(config.clone())),
-                )),
+                "bluesky" => {
+                    providers.push((name.clone(), Box::new(BlueskyProvider::new(config.clone()))))
+                }
                 "lemmy" => {
                     providers.push((name.clone(), Box::new(LemmyProvider::new(config.clone()))))
                 }
@@ -397,12 +397,20 @@ impl Fanout {
         domains: &[String],
         strict: bool,
     ) -> Result<SearchOutcome, ArgosError> {
-        self.run_filtered(None, provider_query, relevance_query, limit, page, domains, strict)
-            .await
+        self.run_filtered(
+            None,
+            provider_query,
+            relevance_query,
+            limit,
+            page,
+            domains,
+            strict,
+        )
+        .await
     }
 
     /// Fan out only to the IDs selected by the native metasearch router.
-#[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments)]
     pub async fn run_selected(
         &self,
         selected: &[String],
@@ -426,7 +434,7 @@ impl Fanout {
         .await
     }
 
-#[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments)]
     async fn run_filtered(
         &self,
         selected_names: Option<&HashSet<String>>,
@@ -597,7 +605,7 @@ impl Fanout {
                 rejected_results.sort_by(|a, b| b.0.total_cmp(&a.0));
                 let mut best: Vec<SearchResult> = rejected_results
                     .into_iter()
-                     .filter(|(s, _)| *s >= 0.05)
+                    .filter(|(s, _)| *s >= 0.05)
                     .take(limit)
                     .map(|(_, r)| r)
                     .collect();
@@ -728,7 +736,10 @@ fn rrf_merge(views: &[ProviderView<'_>], limit: usize) -> Vec<SearchResult> {
 fn host_of(url: &str) -> String {
     url::Url::parse(url)
         .ok()
-        .and_then(|p| p.host_str().map(|h| h.trim_start_matches("www.").to_ascii_lowercase()))
+        .and_then(|p| {
+            p.host_str()
+                .map(|h| h.trim_start_matches("www.").to_ascii_lowercase())
+        })
         .unwrap_or_default()
 }
 
@@ -770,9 +781,15 @@ fn domain_authority(host: &str) -> f64 {
         "itch.io",
         "gamejolt.com",
     ];
-    if HIGH.iter().any(|d| host == *d || host.ends_with(&format!(".{d}"))) {
+    if HIGH
+        .iter()
+        .any(|d| host == *d || host.ends_with(&format!(".{d}")))
+    {
         1.25
-    } else if LOW.iter().any(|d| host == *d || host.ends_with(&format!(".{d}"))) {
+    } else if LOW
+        .iter()
+        .any(|d| host == *d || host.ends_with(&format!(".{d}")))
+    {
         0.4
     } else {
         1.0
@@ -855,7 +872,7 @@ fn provider_weight(name: &str) -> f64 {
 
 /// Canonical URL key: host, port, path and query survive; scheme, `www.`,
 /// fragment and trailing-slash differences must not split a duplicate hit.
-fn normalize_url(url: &str) -> String {
+pub fn normalize_url(url: &str) -> String {
     if let Ok(parsed) = url::Url::parse(url) {
         let host = parsed
             .host_str()
@@ -941,7 +958,7 @@ mod tests {
             snippet: "s".into(),
             engine: Some(engine.into()),
             published_at: None,
-}
+        }
     }
 
     fn fanout(stubs: Vec<(&str, Stub)>) -> Fanout {

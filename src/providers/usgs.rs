@@ -64,7 +64,12 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
             if let Some(mag) = props.mag {
                 snippet.push_str(&format!("Magnitude: {mag}. "));
             }
-            if let Some(place) = props.place.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
+            if let Some(place) = props
+                .place
+                .as_deref()
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+            {
                 snippet.push_str(&format!("{place}. "));
             }
             if let Some(time) = props.time {
@@ -139,7 +144,10 @@ impl SearchProvider for UsgsProvider {
     async fn health(&self) -> bool {
         match api_client()
             .get(ENDPOINT)
-            .query(&[("format", "geojson".to_string()), ("limit", "1".to_string())])
+            .query(&[
+                ("format", "geojson".to_string()),
+                ("limit", "1".to_string()),
+            ])
             .timeout(self.config.ping_timeout)
             .send()
             .await
@@ -178,7 +186,10 @@ mod tests {
         assert!(results[0].snippet.contains("Magnitude: 5.5."));
         assert!(results[0].snippet.contains("10 km N of Foo."));
         assert!(results[0].snippet.contains("Time: 1700000000000."));
-        assert_eq!(results[0].url, "https://earthquake.usgs.gov/earthquakes/eventpage/abc");
+        assert_eq!(
+            results[0].url,
+            "https://earthquake.usgs.gov/earthquakes/eventpage/abc"
+        );
     }
 
     #[test]

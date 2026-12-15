@@ -42,12 +42,21 @@ pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosErr
     Ok(search
         .into_iter()
         .filter_map(|s| {
-            let title = s.title.as_deref().map(str::trim).filter(|t| !t.is_empty())?;
+            let title = s
+                .title
+                .as_deref()
+                .map(str::trim)
+                .filter(|t| !t.is_empty())?;
             let url = s
                 .pageid
                 .map(|id| format!("https://en.wikisource.org/?curid={id}"))
                 .unwrap_or_else(|| "https://en.wikisource.org".to_string());
-            let snippet = s.snippet.as_deref().map(str::trim).filter(|sn| !sn.is_empty()).unwrap_or("");
+            let snippet = s
+                .snippet
+                .as_deref()
+                .map(str::trim)
+                .filter(|sn| !sn.is_empty())
+                .unwrap_or("");
             Some(build_result(ENGINE, &url, title, snippet))
         })
         .collect())
@@ -79,7 +88,10 @@ impl SearchProvider for WikisourceProvider {
                 ("list", "search".to_string()),
                 ("srsearch", query.to_string()),
                 ("srlimit", per_page.to_string()),
-                ("sroffset", ((page.saturating_sub(1)) * per_page).to_string()),
+                (
+                    "sroffset",
+                    ((page.saturating_sub(1)) * per_page).to_string(),
+                ),
                 ("format", "json".to_string()),
             ])
             .timeout(self.config.request_timeout)
