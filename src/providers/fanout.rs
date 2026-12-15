@@ -45,15 +45,18 @@ use crate::providers::hackernews::HackerNewsProvider;
 use crate::providers::hal::HalProvider;
 use crate::providers::hashnode::HashnodeProvider;
 use crate::providers::hex::HexProvider;
+use crate::providers::hnalgolia::HnAlgoliaProvider;
 use crate::providers::homebrew::HomebrewProvider;
 use crate::providers::internetarchive::InternetArchiveProvider;
 use crate::providers::itunes::ItunesProvider;
 use crate::providers::lemmy::LemmyProvider;
 use crate::providers::lobsters::LobstersProvider;
+use crate::providers::marginalia::MarginaliaProvider;
 use crate::providers::mastodon::MastodonProvider;
 use crate::providers::maven::MavenProvider;
 use crate::providers::metacpan::MetacpanProvider;
 use crate::providers::musicbrainz::MusicBrainzProvider;
+use crate::providers::mwmbl::MwmblProvider;
 use crate::providers::nominatim::NominatimProvider;
 use crate::providers::npm::NpmProvider;
 use crate::providers::nuget::NugetProvider;
@@ -77,9 +80,11 @@ use crate::providers::semantic_scholar::SemanticScholarProvider;
 use crate::providers::stackexchange::StackExchangeProvider;
 use crate::providers::stackoverflow::StackOverflowProvider;
 use crate::providers::usgs::UsgsProvider;
+use crate::providers::wiby::WibyProvider;
 use crate::providers::wikidata::WikidataProvider;
 use crate::providers::wikimedia::WikimediaProvider;
 use crate::providers::wikimediacommons::WikimediaCommonsProvider;
+use crate::providers::wikipedia::WikipediaProvider;
 use crate::providers::wikisource::WikisourceProvider;
 use crate::providers::wiktionary::WiktionaryProvider;
 use crate::providers::wordpress::WordPressProvider;
@@ -380,6 +385,24 @@ impl Fanout {
                 "zippopotam" => providers.push((
                     name.clone(),
                     Box::new(ZippopotamProvider::new(config.clone())),
+                )),
+                "wiby" => {
+                    providers.push((name.clone(), Box::new(WibyProvider::new(config.clone()))))
+                }
+                "mwmbl" => {
+                    providers.push((name.clone(), Box::new(MwmblProvider::new(config.clone()))))
+                }
+                "marginalia" => providers.push((
+                    name.clone(),
+                    Box::new(MarginaliaProvider::new(config.clone())),
+                )),
+                "hnalgolia" => providers.push((
+                    name.clone(),
+                    Box::new(HnAlgoliaProvider::new(config.clone())),
+                )),
+                "wikipedia" => providers.push((
+                    name.clone(),
+                    Box::new(WikipediaProvider::new(config.clone())),
                 )),
                 _ => {}
             }

@@ -1249,6 +1249,46 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             64,
             vec![ProviderCategory::Knowledge],
         ),
+        "wiby" => (
+            ProviderKind::Html,
+            ProviderPolicy::HtmlBeta,
+            CostClass::Free,
+            "wiby",
+            58,
+            vec![ProviderCategory::General],
+        ),
+        "mwmbl" => (
+            ProviderKind::Api,
+            ProviderPolicy::PublicApi,
+            CostClass::Free,
+            "mwmbl",
+            56,
+            vec![ProviderCategory::General],
+        ),
+        "marginalia" => (
+            ProviderKind::Api,
+            ProviderPolicy::PublicApi,
+            CostClass::Free,
+            "marginalia",
+            54,
+            vec![ProviderCategory::General],
+        ),
+        "hnalgolia" => (
+            ProviderKind::Api,
+            ProviderPolicy::PublicApi,
+            CostClass::Free,
+            "hnalgolia",
+            62,
+            vec![ProviderCategory::News],
+        ),
+        "wikipedia" => (
+            ProviderKind::Api,
+            ProviderPolicy::PublicApi,
+            CostClass::Free,
+            "wikipedia",
+            75,
+            vec![ProviderCategory::General, ProviderCategory::Knowledge],
+        ),
         _ => return None,
     };
     Some(ProviderManifest {
@@ -1308,6 +1348,7 @@ mod tests {
                 "wikidata",
                 "wikimedia",
                 "openlibrary",
+                "wikipedia",
                 "internetarchive",
                 "duckduckgo",
                 "gutendex",
@@ -1321,6 +1362,9 @@ mod tests {
                 "wikimediacommons",
                 "brave",
                 "hashnode",
+                "wiby",
+                "mwmbl",
+                "marginalia",
                 "bing"
             ]
         );
@@ -1384,7 +1428,8 @@ mod tests {
                 "reddit",
                 "mastodon",
                 "bluesky",
-                "lemmy"
+                "lemmy",
+                "hnalgolia"
             ]
         );
         assert_eq!(
@@ -1393,6 +1438,7 @@ mod tests {
                 "wikidata",
                 "wikimedia",
                 "openlibrary",
+                "wikipedia",
                 "internetarchive",
                 "freedictionary",
                 "gutendex",
