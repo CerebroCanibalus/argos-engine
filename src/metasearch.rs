@@ -767,7 +767,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "wikimedia",
             80,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "gdelt" => (
             ProviderKind::Api,
@@ -863,7 +863,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "wikidata",
             85,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "openlibrary" => (
             ProviderKind::Api,
@@ -871,7 +871,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "openlibrary",
             80,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "hackernews" => (
             ProviderKind::Api,
@@ -1238,7 +1238,7 @@ mod tests {
 
         // Members are ordered by measured trust, and families must not leak into
         // each other: an academic search must never spend HTML engine quota.
-        assert_eq!(general.members(), vec!["duckduckgo", "brave", "bing"]);
+        assert_eq!(general.members(), vec!["wikidata", "wikimedia", "openlibrary", "duckduckgo", "brave", "bing"]);
         assert_eq!(
             academic.members(),
             vec![
@@ -1436,7 +1436,7 @@ mod tests {
         registry.record_rate_limits(&[("brave".into(), 429, None)]);
         let selected = registry.select(now);
         assert!(!selected.contains(&"brave".to_string()));
-        assert_eq!(selected.len(), 2);
+        assert_eq!(selected.len(), 3);
         assert_eq!(
             states
                 .lock()
