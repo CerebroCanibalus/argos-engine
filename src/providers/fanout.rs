@@ -24,6 +24,7 @@ use crate::providers::brave::BraveProvider;
 use crate::providers::clinicaltrials::ClinicalTrialsProvider;
 use crate::providers::coingecko::CoinGeckoProvider;
 use crate::providers::conda::CondaProvider;
+use crate::providers::core::CoreProvider;
 use crate::providers::crates::CratesProvider;
 use crate::providers::crossref::CrossrefProvider;
 use crate::providers::datacite::DataCiteProvider;
@@ -47,6 +48,7 @@ use crate::providers::hashnode::HashnodeProvider;
 use crate::providers::hex::HexProvider;
 use crate::providers::hnalgolia::HnAlgoliaProvider;
 use crate::providers::homebrew::HomebrewProvider;
+use crate::providers::inspirehep::InspireHepProvider;
 use crate::providers::internetarchive::InternetArchiveProvider;
 use crate::providers::itunes::ItunesProvider;
 use crate::providers::lemmy::LemmyProvider;
@@ -65,11 +67,13 @@ use crate::providers::openalex::OpenAlexProvider;
 use crate::providers::openfoodfacts::OpenFoodFactsProvider;
 use crate::providers::openlibrary::OpenLibraryProvider;
 use crate::providers::openmeteo::OpenMeteoProvider;
+use crate::providers::openreview::OpenReviewProvider;
 use crate::providers::opentrivia::OpenTriviaProvider;
 use crate::providers::orcid::OrcidProvider;
 use crate::providers::osf::OsfProvider;
 use crate::providers::packagist::PackagistProvider;
 use crate::providers::plos::PlosProvider;
+use crate::providers::pmc::PmcProvider;
 use crate::providers::provider_trusts_relevance;
 use crate::providers::pubmed::PubmedProvider;
 use crate::providers::reddit::RedditProvider;
@@ -404,6 +408,18 @@ impl Fanout {
                     name.clone(),
                     Box::new(WikipediaProvider::new(config.clone())),
                 )),
+                "inspirehep" => providers.push((
+                    name.clone(),
+                    Box::new(InspireHepProvider::new(config.clone())),
+                )),
+                "openreview" => providers.push((
+                    name.clone(),
+                    Box::new(OpenReviewProvider::new(config.clone())),
+                )),
+                "core" => {
+                    providers.push((name.clone(), Box::new(CoreProvider::new(config.clone()))))
+                }
+                "pmc" => providers.push((name.clone(), Box::new(PmcProvider::new(config.clone())))),
                 _ => {}
             }
         }
