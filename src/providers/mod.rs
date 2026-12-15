@@ -10,6 +10,9 @@
 //! can fail over.
 
 pub mod arxiv;
+pub mod mastodon;
+pub mod lemmy;
+pub mod bluesky;
 pub mod wikisource;
 pub mod wikimediacommons;
 pub mod usgs;
@@ -403,6 +406,9 @@ mod tests {
             "askubuntu",
             "mathoverflow",
             "physics",
+            "mastodon",
+            "bluesky",
+            "lemmy",
             "base",
             "dblp",
             "openaire",

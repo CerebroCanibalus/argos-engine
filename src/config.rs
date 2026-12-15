@@ -105,6 +105,9 @@ impl Default for Config {
                 "askubuntu".into(),
                 "mathoverflow".into(),
                 "physics".into(),
+                "mastodon".into(),
+                "bluesky".into(),
+                "lemmy".into(),
             ],
             // Two providers in the first wave keeps noisy/low-value HTML
             // engines out of the common path; fallback then escalates to five.
@@ -252,6 +255,9 @@ mod tests {
                 "askubuntu",
                 "mathoverflow",
                 "physics",
+                "mastodon",
+                "bluesky",
+                "lemmy",
             ]
         );
         assert_eq!(config.metasearch_initial, 2);

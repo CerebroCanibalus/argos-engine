@@ -911,7 +911,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "internetarchive",
             72,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "gutendex" => (
             ProviderKind::Api,
@@ -919,7 +919,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "gutendex",
             70,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "nominatim" => (
             ProviderKind::Api,
@@ -927,7 +927,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "nominatim",
             68,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "restcountries" => (
             ProviderKind::Api,
@@ -935,7 +935,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "restcountries",
             66,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "musicbrainz" => (
             ProviderKind::Api,
@@ -943,7 +943,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "musicbrainz",
             64,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "openfoodfacts" => (
             ProviderKind::Api,
@@ -951,7 +951,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "openfoodfacts",
             62,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "coingecko" => (
             ProviderKind::Api,
@@ -1095,7 +1095,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "itunes",
             70,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "dbpedia" => (
             ProviderKind::Api,
@@ -1103,7 +1103,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "dbpedia",
             68,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "wikisource" => (
             ProviderKind::Api,
@@ -1111,7 +1111,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "wikisource",
             64,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "wikimediacommons" => (
             ProviderKind::Api,
@@ -1119,7 +1119,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "wikimediacommons",
             62,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "hashnode" => (
             ProviderKind::Api,
@@ -1127,7 +1127,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "hashnode",
             60,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge, ProviderCategory::General],
         ),
         "conda" => (
             ProviderKind::Api,
@@ -1185,6 +1185,30 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             64,
             vec![ProviderCategory::Academic],
         ),
+        "mastodon" => (
+            ProviderKind::Api,
+            ProviderPolicy::Vertical,
+            CostClass::Free,
+            "mastodon",
+            68,
+            vec![ProviderCategory::News],
+        ),
+        "bluesky" => (
+            ProviderKind::Api,
+            ProviderPolicy::Vertical,
+            CostClass::Free,
+            "bluesky",
+            66,
+            vec![ProviderCategory::News],
+        ),
+        "lemmy" => (
+            ProviderKind::Api,
+            ProviderPolicy::Vertical,
+            CostClass::Free,
+            "lemmy",
+            64,
+            vec![ProviderCategory::News],
+        ),
         _ => return None,
     };
     Some(ProviderManifest {
@@ -1238,7 +1262,7 @@ mod tests {
 
         // Members are ordered by measured trust, and families must not leak into
         // each other: an academic search must never spend HTML engine quota.
-        assert_eq!(general.members(), vec!["wikidata", "wikimedia", "openlibrary", "duckduckgo", "brave", "bing"]);
+        assert_eq!(general.members(), vec!["wikidata", "wikimedia", "openlibrary", "internetarchive", "duckduckgo", "gutendex", "itunes", "nominatim", "dbpedia", "restcountries", "musicbrainz", "wikisource", "openfoodfacts", "wikimediacommons", "brave", "hashnode", "bing"]);
         assert_eq!(
             academic.members(),
             vec![
@@ -1291,7 +1315,7 @@ mod tests {
         );
         assert_eq!(
             news.members(),
-            vec!["hackernews", "lobsters", "devto", "gdelt", "reddit"]
+            vec!["hackernews", "lobsters", "devto", "gdelt", "reddit", "mastodon", "bluesky", "lemmy"]
         );
         assert_eq!(
             knowledge.members(),

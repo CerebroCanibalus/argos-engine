@@ -64,6 +64,9 @@ use crate::providers::semantic_scholar::SemanticScholarProvider;
 use crate::providers::stackoverflow::StackOverflowProvider;
 use crate::providers::wikidata::WikidataProvider;
 use crate::providers::wikimedia::WikimediaProvider;
+use crate::providers::mastodon::MastodonProvider;
+use crate::providers::lemmy::LemmyProvider;
+use crate::providers::bluesky::BlueskyProvider;
 use crate::providers::wikisource::WikisourceProvider;
 use crate::providers::wikimediacommons::WikimediaCommonsProvider;
 use crate::providers::usgs::UsgsProvider;
@@ -341,6 +344,17 @@ impl Fanout {
                 }
                 "reddit" => {
                     providers.push((name.clone(), Box::new(RedditProvider::new(config.clone()))))
+                }
+                "mastodon" => providers.push((
+                    name.clone(),
+                    Box::new(MastodonProvider::new(config.clone())),
+                )),
+                "bluesky" => providers.push((
+                    name.clone(),
+                    Box::new(BlueskyProvider::new(config.clone())),
+                )),
+                "lemmy" => {
+                    providers.push((name.clone(), Box::new(LemmyProvider::new(config.clone()))))
                 }
                 _ => {}
             }
