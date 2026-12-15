@@ -9,6 +9,7 @@
 //! Engine-specific blocking maps to [`ArgosError::RateLimited`] so the fanout
 //! can fail over.
 
+pub mod archlinux;
 pub mod arxiv;
 pub mod aur;
 pub mod base;
@@ -17,9 +18,11 @@ pub mod biorxiv;
 pub mod bluesky;
 pub mod brave;
 pub mod clinicaltrials;
+pub mod clojars;
 pub mod coingecko;
 pub mod conda;
 pub mod core;
+pub mod cran;
 pub mod crates;
 pub mod crossref;
 pub mod datacite;
@@ -37,6 +40,7 @@ pub mod frankfurter;
 pub mod freedictionary;
 pub mod gdelt;
 pub mod github;
+pub mod gopkg;
 pub mod gutendex;
 pub mod hackernews;
 pub mod hal;
@@ -76,6 +80,7 @@ pub mod repology;
 pub mod restcountries;
 pub mod rubygems;
 pub mod semantic_scholar;
+pub mod spice;
 pub mod stackexchange;
 pub mod stackoverflow;
 pub mod usgs;

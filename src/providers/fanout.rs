@@ -14,6 +14,7 @@ use futures::future::join_all;
 use crate::config::Config;
 use crate::error::ArgosError;
 use crate::providers::SearchProvider;
+use crate::providers::archlinux::ArchLinuxProvider;
 use crate::providers::arxiv::ArxivProvider;
 use crate::providers::aur::AurProvider;
 use crate::providers::base::BaseProvider;
@@ -22,9 +23,11 @@ use crate::providers::biorxiv::BioRxivProvider;
 use crate::providers::bluesky::BlueskyProvider;
 use crate::providers::brave::BraveProvider;
 use crate::providers::clinicaltrials::ClinicalTrialsProvider;
+use crate::providers::clojars::ClojarsProvider;
 use crate::providers::coingecko::CoinGeckoProvider;
 use crate::providers::conda::CondaProvider;
 use crate::providers::core::CoreProvider;
+use crate::providers::cran::CranProvider;
 use crate::providers::crates::CratesProvider;
 use crate::providers::crossref::CrossrefProvider;
 use crate::providers::datacite::DataCiteProvider;
@@ -41,6 +44,7 @@ use crate::providers::frankfurter::FrankfurterProvider;
 use crate::providers::freedictionary::FreeDictionaryProvider;
 use crate::providers::gdelt::GdeltProvider;
 use crate::providers::github::GitHubProvider;
+use crate::providers::gopkg::GoPkgProvider;
 use crate::providers::gutendex::GutendexProvider;
 use crate::providers::hackernews::HackerNewsProvider;
 use crate::providers::hal::HalProvider;
@@ -81,6 +85,7 @@ use crate::providers::repology::RepologyProvider;
 use crate::providers::restcountries::RestCountriesProvider;
 use crate::providers::rubygems::RubygemsProvider;
 use crate::providers::semantic_scholar::SemanticScholarProvider;
+use crate::providers::spice::SpiceProvider;
 use crate::providers::stackexchange::StackExchangeProvider;
 use crate::providers::stackoverflow::StackOverflowProvider;
 use crate::providers::usgs::UsgsProvider;
@@ -420,6 +425,22 @@ impl Fanout {
                     providers.push((name.clone(), Box::new(CoreProvider::new(config.clone()))))
                 }
                 "pmc" => providers.push((name.clone(), Box::new(PmcProvider::new(config.clone())))),
+                "gopkg" => {
+                    providers.push((name.clone(), Box::new(GoPkgProvider::new(config.clone()))))
+                }
+                "clojars" => {
+                    providers.push((name.clone(), Box::new(ClojarsProvider::new(config.clone()))))
+                }
+                "cran" => {
+                    providers.push((name.clone(), Box::new(CranProvider::new(config.clone()))))
+                }
+                "archlinux" => providers.push((
+                    name.clone(),
+                    Box::new(ArchLinuxProvider::new(config.clone())),
+                )),
+                "spice" => {
+                    providers.push((name.clone(), Box::new(SpiceProvider::new(config.clone()))))
+                }
                 _ => {}
             }
         }

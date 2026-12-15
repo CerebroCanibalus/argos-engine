@@ -1321,6 +1321,46 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             66,
             vec![ProviderCategory::Academic],
         ),
+        "gopkg" => (
+            ProviderKind::Api,
+            ProviderPolicy::PublicApi,
+            CostClass::Free,
+            "gopkg",
+            74,
+            vec![ProviderCategory::Code],
+        ),
+        "clojars" => (
+            ProviderKind::Api,
+            ProviderPolicy::PublicApi,
+            CostClass::Free,
+            "clojars",
+            72,
+            vec![ProviderCategory::Code],
+        ),
+        "cran" => (
+            ProviderKind::Api,
+            ProviderPolicy::PublicApi,
+            CostClass::Free,
+            "cran",
+            70,
+            vec![ProviderCategory::Code],
+        ),
+        "archlinux" => (
+            ProviderKind::Api,
+            ProviderPolicy::PublicApi,
+            CostClass::Free,
+            "archlinux",
+            68,
+            vec![ProviderCategory::Code],
+        ),
+        "spice" => (
+            ProviderKind::Api,
+            ProviderPolicy::PublicApi,
+            CostClass::Free,
+            "spice",
+            66,
+            vec![ProviderCategory::Code],
+        ),
         _ => return None,
     };
     Some(ProviderManifest {
@@ -1444,14 +1484,19 @@ mod tests {
                 "aur",
                 "stackoverflow",
                 "dockerhub",
+                "gopkg",
                 "homebrew",
                 "serverfault",
+                "clojars",
                 "packagist",
                 "wordpress",
                 "conda",
                 "superuser",
+                "cran",
                 "repology",
-                "askubuntu"
+                "askubuntu",
+                "archlinux",
+                "spice"
             ]
         );
         assert_eq!(
