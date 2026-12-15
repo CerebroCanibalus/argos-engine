@@ -18,6 +18,7 @@ use crate::providers::archlinux::ArchLinuxProvider;
 use crate::providers::arxiv::ArxivProvider;
 use crate::providers::aur::AurProvider;
 use crate::providers::base::BaseProvider;
+use crate::providers::bbc::BbcProvider;
 use crate::providers::bing::BingProvider;
 use crate::providers::biorxiv::BioRxivProvider;
 use crate::providers::bluesky::BlueskyProvider;
@@ -44,7 +45,9 @@ use crate::providers::frankfurter::FrankfurterProvider;
 use crate::providers::freedictionary::FreeDictionaryProvider;
 use crate::providers::gdelt::GdeltProvider;
 use crate::providers::github::GitHubProvider;
+use crate::providers::googlenews::GoogleNewsProvider;
 use crate::providers::gopkg::GoPkgProvider;
+use crate::providers::guardian::GuardianProvider;
 use crate::providers::gutendex::GutendexProvider;
 use crate::providers::hackernews::HackerNewsProvider;
 use crate::providers::hal::HalProvider;
@@ -66,6 +69,7 @@ use crate::providers::mwmbl::MwmblProvider;
 use crate::providers::nominatim::NominatimProvider;
 use crate::providers::npm::NpmProvider;
 use crate::providers::nuget::NugetProvider;
+use crate::providers::nyt::NytProvider;
 use crate::providers::openaire::OpenaireProvider;
 use crate::providers::openalex::OpenAlexProvider;
 use crate::providers::openfoodfacts::OpenFoodFactsProvider;
@@ -85,6 +89,7 @@ use crate::providers::repology::RepologyProvider;
 use crate::providers::restcountries::RestCountriesProvider;
 use crate::providers::rubygems::RubygemsProvider;
 use crate::providers::semantic_scholar::SemanticScholarProvider;
+use crate::providers::slashdot::SlashdotProvider;
 use crate::providers::spice::SpiceProvider;
 use crate::providers::stackexchange::StackExchangeProvider;
 use crate::providers::stackoverflow::StackOverflowProvider;
@@ -441,6 +446,20 @@ impl Fanout {
                 "spice" => {
                     providers.push((name.clone(), Box::new(SpiceProvider::new(config.clone()))))
                 }
+                "googlenews" => providers.push((
+                    name.clone(),
+                    Box::new(GoogleNewsProvider::new(config.clone())),
+                )),
+                "bbc" => providers.push((name.clone(), Box::new(BbcProvider::new(config.clone())))),
+                "guardian" => providers.push((
+                    name.clone(),
+                    Box::new(GuardianProvider::new(config.clone())),
+                )),
+                "nyt" => providers.push((name.clone(), Box::new(NytProvider::new(config.clone())))),
+                "slashdot" => providers.push((
+                    name.clone(),
+                    Box::new(SlashdotProvider::new(config.clone())),
+                )),
                 _ => {}
             }
         }

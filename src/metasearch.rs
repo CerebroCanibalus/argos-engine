@@ -1361,6 +1361,46 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             66,
             vec![ProviderCategory::Code],
         ),
+        "googlenews" => (
+            ProviderKind::Api,
+            ProviderPolicy::Vertical,
+            CostClass::Free,
+            "googlenews",
+            62,
+            vec![ProviderCategory::News],
+        ),
+        "bbc" => (
+            ProviderKind::Api,
+            ProviderPolicy::Vertical,
+            CostClass::Free,
+            "bbc",
+            60,
+            vec![ProviderCategory::News],
+        ),
+        "guardian" => (
+            ProviderKind::Api,
+            ProviderPolicy::Vertical,
+            CostClass::Free,
+            "guardian",
+            58,
+            vec![ProviderCategory::News],
+        ),
+        "nyt" => (
+            ProviderKind::Api,
+            ProviderPolicy::Vertical,
+            CostClass::Free,
+            "nyt",
+            56,
+            vec![ProviderCategory::News],
+        ),
+        "slashdot" => (
+            ProviderKind::Api,
+            ProviderPolicy::Vertical,
+            CostClass::Free,
+            "slashdot",
+            54,
+            vec![ProviderCategory::News],
+        ),
         _ => return None,
     };
     Some(ProviderManifest {
@@ -1510,7 +1550,12 @@ mod tests {
                 "mastodon",
                 "bluesky",
                 "lemmy",
-                "hnalgolia"
+                "googlenews",
+                "hnalgolia",
+                "bbc",
+                "guardian",
+                "nyt",
+                "slashdot"
             ]
         );
         assert_eq!(

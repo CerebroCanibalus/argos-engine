@@ -11,6 +11,7 @@ mod providers;
 mod quality;
 mod query_rewrite;
 mod research;
+mod rss;
 mod tools;
 mod types;
 
