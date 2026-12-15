@@ -86,6 +86,24 @@ pub fn matches_domains(url: &str, domains: &[String]) -> bool {
 ///
 /// Combines exact term matches with synonym alternates. Title matches weigh
 /// more than snippet/url matches. Returns 0.0 when nothing matches.
+/// Terms that are too generic to distinguish relevant from irrelevant results
+/// on their own. A match on one of these alone carries almost no signal.
+const GENERIC_PROGRAMMING: &[&str] = &[
+    "rust", "code", "programming", "language", "software", "library", "tool",
+    "system", "data", "new", "best", "free", "open", "source", "web", "app",
+    "project", "docs", "documentation", "guide", "tutorial", "learn", "book",
+];
+
+/// Weight of a query term: longer and more specific terms weigh more.
+fn term_weight(term: &str) -> f64 {
+    let base = (term.chars().count() as f64 / 8.0).clamp(0.2, 1.0);
+    if GENERIC_PROGRAMMING.contains(&term) {
+        base * 0.25
+    } else {
+        base
+    }
+}
+
 pub fn relevance_score(query: &str, result: &SearchResult) -> f64 {
     let terms = meaningful_terms(query);
     if terms.is_empty() {
@@ -95,38 +113,102 @@ pub fn relevance_score(query: &str, result: &SearchResult) -> f64 {
     let snippet = result.snippet.to_ascii_lowercase();
     let url = result.url.to_ascii_lowercase();
 
-    let mut total = 0.0;
+    let total_weight: f64 = terms.iter().map(|t| term_weight(t)).sum();
+    if total_weight == 0.0 {
+        return 0.0;
+    }
+
+    // Bigram bonus/penalty: if the query has adjacent terms, a result that
+    // contains at least one bigram is more likely relevant.
+    let bigram_bonus = if terms.len() >= 2 && has_bigram_match(query, result) {
+        0.15
+    } else if terms.len() >= 2 {
+-0.05
+    } else {
+        0.0
+    };
+
+    let mut score = 0.0;
     for term in &terms {
+        let w = term_weight(term);
         let alternates = crate::query_rewrite::synonym_alternates(term);
         // Exact term first.
         if title.contains(term.as_str()) {
-            total += 0.6;
+            score += w * 0.6;
         } else if snippet.contains(term.as_str()) || url.contains(term.as_str()) {
-            total += 0.3;
+            score += w * 0.3;
         } else {
             // Synonym alternates (lower weight).
             for alt in &alternates {
                 let alt = alt.to_ascii_lowercase();
                 if title.contains(&alt) {
-                    total += 0.4;
+                    score += w * 0.4;
                     break;
                 } else if snippet.contains(&alt) || url.contains(&alt) {
-                    total += 0.2;
+                    score += w * 0.2;
                     break;
                 }
             }
         }
     }
-    (total / terms.len() as f64).min(1.0)
+    ((score / total_weight) + bigram_bonus).clamp(0.0, 1.0)
 }
 
 /// Conservative lexical relevance gate for a normalized result.
 ///
 /// A result is rejected only when it has zero relevance (no term or synonym
-/// matched). This is far more permissive than the old binary gate while still
-/// filtering obvious entity drift.
+/// matched). The threshold is applied by callers via `relevance_score`.
+/// Minimum relevance score for a result to pass the gate.
+///
+/// Single-term queries cannot be strict (anything matching is useful); multi-term
+/// queries require a meaningful score to filter drift such as "Rust the game"
+/// for a query about the Rust language.
+pub fn min_relevance_score(query: &str) -> f64 {
+    let terms = meaningful_terms(query);
+    if terms.len() <= 1 {
+        0.0
+    } else {
+        0.1
+    }
+}
+
 pub fn is_relevant(query: &str, result: &SearchResult) -> bool {
-    relevance_score(query, result) > 0.0
+    relevance_score(query, result) >= min_relevance_score(query)
+}
+
+
+/// Whether any adjacent word-pair (bigram) from the query appears in the result.
+///
+/// Catches entity drift that single-term matching misses: a query for
+/// "rust async runtime" requires "rust async" or "async runtime" to appear,
+/// not just "rust" alone.
+pub fn has_bigram_match(query: &str, result: &SearchResult) -> bool {
+    let terms = meaningful_terms(query);
+    if terms.len() < 2 {
+        return true;
+    }
+    let haystack = format!(
+        "{} {} {}",
+        result.title, result.snippet, result.url
+    )
+    .to_ascii_lowercase();
+    for i in 0..terms.len() - 1 {
+        let bigram = format!("{} {}", terms[i], terms[i + 1]);
+        if haystack.contains(&bigram) {
+            return true;
+        }
+    }
+    // Also check with synonym alternates for the first term of each bigram.
+    for i in 0..terms.len() - 1 {
+        let alts = crate::query_rewrite::synonym_alternates(&terms[i]);
+        for alt in &alts {
+            let bigram = format!("{} {}", alt.to_ascii_lowercase(), terms[i + 1]);
+            if haystack.contains(&bigram) {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 fn host_for(url: &str) -> Option<String> {

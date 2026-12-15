@@ -579,11 +579,11 @@ impl Fanout {
         if merged.is_empty() {
             // Degraded fallback: if providers returned results but all were
             // filtered, return the best-effort matches instead of a hard error.
-            if !rejected_results.is_empty() && rejected_results.iter().any(|(s, _)| *s > 0.0) {
+            if !rejected_results.is_empty() && rejected_results.iter().any(|(s, _)| *s >= 0.05) {
                 rejected_results.sort_by(|a, b| b.0.total_cmp(&a.0));
                 let mut best: Vec<SearchResult> = rejected_results
                     .into_iter()
-                    .filter(|(s, _)| *s > 0.0)
+                     .filter(|(s, _)| *s >= 0.05)
                     .take(limit)
                     .map(|(_, r)| r)
                     .collect();
@@ -659,6 +659,11 @@ fn rrf_merge(views: &[ProviderView<'_>], limit: usize) -> Vec<SearchResult> {
             });
             candidate.score += contribution;
             candidate.matches += 1;
+            // Consensus bonus: results appearing in multiple independent
+            // providers are more likely relevant.
+            if candidate.matches > 1 {
+                candidate.score += 0.05 * (candidate.matches as f64 - 1.0);
+            }
             // Keep the richest metadata when duplicates disagree.
             if result.snippet.chars().count() > candidate.result.snippet.chars().count() {
                 candidate.result.snippet = result.snippet.clone();
@@ -742,8 +747,19 @@ fn domain_authority(host: &str) -> f64 {
         "developer.apple.com",
         "developer.android.com",
     ];
+    const LOW: &[&str] = &[
+        "facepunch.com",
+        "steampowered.com",
+        "poki.com",
+        "miniclip.com",
+        "crazygames.com",
+        "itch.io",
+        "gamejolt.com",
+    ];
     if HIGH.iter().any(|d| host == *d || host.ends_with(&format!(".{d}"))) {
         1.25
+    } else if LOW.iter().any(|d| host == *d || host.ends_with(&format!(".{d}"))) {
+        0.4
     } else {
         1.0
     }

@@ -37,17 +37,27 @@ pub fn normalize(query: &str) -> String {
 }
 
 /// Expand a query with synonym alternates using OR grouping.
+/// Terms too generic to expand with synonyms (would dilute results).
+const GENERIC_QUERY_TERMS: &[&str] = &[
+    "rust", "code", "programming", "language", "software", "free", "best", "top",
+    "how", "what", "the", "a", "an", "to", "in", "for", "of", "and", "or",
+];
+
 pub fn expand(query: &str) -> String {
     let synonyms = synonyms();
     let mut terms: Vec<String> = Vec::new();
     for token in query.split_whitespace() {
         let lower = token.to_ascii_lowercase();
+        // Do not expand generic terms: their synonyms are too broad.
+        if GENERIC_QUERY_TERMS.contains(&lower.as_str()) {
+            terms.push(token.to_string());
+            continue;
+        }
         if let Some(alts) = synonyms.get(lower.as_str()) {
-            let group = std::iter::once(token.to_string())
-                .chain(alts.iter().map(|a| (*a).to_string()))
-                .collect::<Vec<_>>()
-                .join(" OR ");
-            terms.push(format!("({group})"));
+            // Prefer the first (most specific) alternate, not a full OR group,
+            // to avoid diluting the query.
+            let primary = alts.first().copied().unwrap_or(token);
+            terms.push(format!("{token} {primary}"));
         } else {
             terms.push(token.to_string());
         }
