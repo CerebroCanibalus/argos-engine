@@ -107,3 +107,11 @@ examples/probe.rs sonda viva de endpoints
 - Rust edition 2024, rust-version **1.89** (piso de primp), `clippy -D warnings`, `cargo fmt` obligatorio.
 - Inglés en README, código, mensajes de tool y commits; español en esta memoria.
 - Registro de decisiones: actualizar esta memoria al cerrar cada iteración.
+
+
+## Calidad/velocidad (sesion actual)
+
+- provider_trusts_relevance ahora alse para TODOS los providers: el filtro lexico se aplica universalmente (antes las APIs curadas se lo saltaban y filtraban basura como podcasts de iTunes / items irrelevantes de Internet Archive). FreeDictionary not-found (objeto JSON) se trata como sin resultados.
+- Velocidad: primera ola 2->3, total providers 5->3, timeout 15s->10s, cooldown rate-limit 180s->60s, fast-fail tras 2 olas consecutivas NoUsableResults.
+- Prioridades del perfil general: HTML engines primero (duckduckgo 100, brave 95, bing 85) antes que knowledge (wikidata 85, wikimedia 80, wikipedia 75), para que la busqueda web abierta ocurra en la primera ola.
+- Evaluacion de calidad con temas complejos de graficos: DDG/Brave siguen rate-limited por IP (202/429) en esta IP; Bing funciona pero devuelve algun junk (filtrado por el gate). Los providers curados (Wikipedia/Wikidata) son mas fiables pero topic-limited. Limitacion inherente de providers HTML keyless sin keys del usuario.

@@ -136,7 +136,7 @@ impl Default for Config {
             // Two providers in the first wave keeps noisy/low-value HTML
             // engines out of the common path; fallback then escalates to five.
             metasearch_initial: 3,
-            metasearch_total: 4,
+            metasearch_total: 3,
         }
     }
 }
@@ -309,7 +309,7 @@ mod tests {
             ]
         );
         assert_eq!(config.metasearch_initial, 3);
-        assert_eq!(config.metasearch_total, 4);
+        assert_eq!(config.metasearch_total, 3);
     }
 
     #[test]

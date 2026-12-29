@@ -156,7 +156,7 @@ pub struct ProviderState {
 
 const COOLDOWN_BASE: Duration = Duration::from_secs(30);
 const COOLDOWN_MAX: Duration = Duration::from_secs(15 * 60);
-const RATE_LIMIT_COOLDOWN: Duration = Duration::from_secs(180);
+const RATE_LIMIT_COOLDOWN: Duration = Duration::from_secs(60);
 
 impl ProviderState {
     fn new() -> Self {
@@ -469,8 +469,17 @@ impl MetasearchRouter {
         let mut attempted = HashSet::new();
         let mut last_error: Option<ArgosError> = None;
         let mut warnings = Vec::new();
+        // Stop cascading once two consecutive waves produced no usable
+        // results at all: further providers share the same lexical gate, so
+        // they cannot rescue a query that already failed it twice, and each
+        // extra wave costs a full network round-trip (the main latency source).
+        let mut consecutive_no_usable: u32 = 0;
+        let mut stop = false;
 
         for _ in 0..self.registry.profile.max_total {
+            if stop {
+                break;
+            }
             let selected = self.registry.select_remaining(&attempted, Instant::now());
             if selected.is_empty() {
                 break;
@@ -532,6 +541,14 @@ impl MetasearchRouter {
                     });
                 }
                 Err(error) => {
+                    if matches!(error, ArgosError::NoUsableResults { .. }) {
+                        consecutive_no_usable += 1;
+                        if consecutive_no_usable >= 2 {
+                            stop = true;
+                        }
+                    } else {
+                        consecutive_no_usable = 0;
+                    }
                     warnings.push(format!("fallback wave failed: {error}"));
                     last_error = Some(error);
                 }
@@ -648,7 +665,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             ProviderPolicy::HtmlBeta,
             CostClass::Free,
             "ddg_mixed",
-            70,
+            100,
             vec![ProviderCategory::General],
         ),
         "bing" => (
@@ -656,7 +673,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             ProviderPolicy::HtmlBeta,
             CostClass::Free,
             "bing",
-            30,
+            85,
             vec![ProviderCategory::General],
         ),
         "brave" => (
@@ -664,7 +681,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             ProviderPolicy::HtmlBeta,
             CostClass::Free,
             "brave",
-            60,
+            95,
             vec![ProviderCategory::General],
         ),
         // Public bibliographic APIs. Distinct index families on purpose: RRF
@@ -1457,11 +1474,13 @@ mod tests {
         assert_eq!(
             general.members(),
             vec![
+                "duckduckgo",
+                "brave",
+                "bing",
                 "wikidata",
                 "wikimedia",
                 "wikipedia",
                 "internetarchive",
-                "duckduckgo",
                 "gutendex",
                 "itunes",
                 "nominatim",
@@ -1471,12 +1490,10 @@ mod tests {
                 "wikisource",
                 "openfoodfacts",
                 "wikimediacommons",
-                "brave",
                 "hashnode",
                 "wiby",
                 "mwmbl",
-                "marginalia",
-                "bing"
+                "marginalia"
             ]
         );
         assert_eq!(
