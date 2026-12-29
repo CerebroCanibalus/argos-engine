@@ -29,7 +29,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            request_timeout: Duration::from_secs(15),
+            request_timeout: Duration::from_secs(10),
             ping_timeout: Duration::from_secs(2),
             contact_email: None,
             github_token: None,
@@ -135,8 +135,8 @@ impl Default for Config {
             ],
             // Two providers in the first wave keeps noisy/low-value HTML
             // engines out of the common path; fallback then escalates to five.
-            metasearch_initial: 2,
-            metasearch_total: 5,
+            metasearch_initial: 3,
+            metasearch_total: 4,
         }
     }
 }
@@ -207,7 +207,7 @@ mod tests {
     #[test]
     fn defaults_cover_every_implemented_adapter() {
         let config = Config::default();
-        assert_eq!(config.request_timeout, Duration::from_secs(15));
+        assert_eq!(config.request_timeout, Duration::from_secs(10));
         assert_eq!(config.ping_timeout, Duration::from_secs(2));
         assert_eq!(
             config.providers,
@@ -308,8 +308,8 @@ mod tests {
                 "zippopotam",
             ]
         );
-        assert_eq!(config.metasearch_initial, 2);
-        assert_eq!(config.metasearch_total, 5);
+        assert_eq!(config.metasearch_initial, 3);
+        assert_eq!(config.metasearch_total, 4);
     }
 
     #[test]

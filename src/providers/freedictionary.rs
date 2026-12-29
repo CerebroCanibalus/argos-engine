@@ -48,7 +48,14 @@ struct RawDefinition {
 }
 
 pub fn parse_results(payload: &str) -> Result<Vec<super::SearchResult>, ArgosError> {
-    let parsed: Vec<RawEntry> = flojo_mcp::serde_json::from_str(payload)
+    // FreeDictionary returns a JSON object (with a "title" field) instead of
+    // an array when the word is not found. Treat that as "no results" instead
+    // of a decode error so the fanout does not surface a spurious failure.
+    let trimmed = payload.trim();
+    if trimmed.starts_with('{') {
+        return Ok(Vec::new());
+    }
+    let parsed: Vec<RawEntry> = flojo_mcp::serde_json::from_str(trimmed)
         .map_err(|ex| ArgosError::Decode(ex.to_string()))?;
     let mut out = Vec::new();
     for entry in parsed {

@@ -204,8 +204,12 @@ fn tidy_punctuation(joined: &str) -> String {
 /// registry page.
 ///
 /// Domain scoping still applies everywhere; only the lexical filter is skipped.
-pub(crate) fn provider_trusts_relevance(name: &str) -> bool {
-    !matches!(name, "duckduckgo" | "bing" | "brave")
+pub(crate) fn provider_trusts_relevance(_name: &str) -> bool {
+    // Every provider now passes the lexical drift guard. Curated APIs are
+    // still preferred for ranking, but they are no longer allowed to leak
+    // results that share no term with the query (the source of the junk
+    // reports: iTunes podcasts, unrelated Internet Archive items, ...).
+    false
 }
 
 /// Assemble a compact, truncated [`SearchResult`] from collected parts.
@@ -364,128 +368,37 @@ mod tests {
                 "{html} must keep the lexical gate"
             );
         }
-        for api in [
-            "openalex",
-            "crossref",
-            "arxiv",
-            "github",
-            "crates",
-            "npm",
-            "packagist",
-            "wikimedia",
-            "gdelt",
-            "europe_pmc",
-            "pubmed",
-            "doaj",
-            "semantic_scholar",
-            "base",
-            "dblp",
-            "openaire",
-            "orcid",
-            "zenodo",
-            "maven",
-            "nuget",
-            "rubygems",
-            "hex",
-            "stackoverflow",
-            "wikidata",
-            "openlibrary",
-            "hackernews",
-            "lobsters",
-            "devto",
-            "reddit",
-            "internetarchive",
-            "gutendex",
-            "nominatim",
-            "restcountries",
-            "musicbrainz",
-            "openfoodfacts",
-            "coingecko",
-            "metacpan",
-            "aur",
-            "dockerhub",
-            "homebrew",
-            "wordpress",
-            "biorxiv",
-            "figshare",
-            "datacite",
-            "osf",
-            "hal",
-            "clinicaltrials",
-            "worldbank",
-            "plos",
-            "frankfurter",
-            "openmeteo",
-            "usgs",
-            "itunes",
-            "dbpedia",
-            "wikisource",
-            "wikimediacommons",
-            "hashnode",
-            "conda",
-            "repology",
-            "stackexchange",
-            "serverfault",
-            "superuser",
-            "askubuntu",
-            "mathoverflow",
-            "physics",
-            "mastodon",
-            "bluesky",
-            "lemmy",
-            "base",
-            "dblp",
-            "openaire",
-            "orcid",
-            "zenodo",
-            "maven",
-            "nuget",
-            "rubygems",
-            "hex",
-            "stackoverflow",
-            "wikidata",
-            "openlibrary",
-            "hackernews",
-            "lobsters",
-            "devto",
-            "reddit",
-        ] {
-            assert!(
-                provider_trusts_relevance(api),
-                "{api} is already relevance-ranked upstream"
-            );
+    }
+}
+
+#[test]
+fn offset_and_status_helpers() {
+    assert_eq!(offset_of(1, 10), 0);
+    assert_eq!(offset_of(4, 25), 75);
+    assert!(matches!(
+        map_api_status("svc", 429, Some(30)),
+        ArgosError::RateLimited {
+            status: 429,
+            retry_after_secs: Some(30),
+            ..
         }
-    }
+    ));
+    assert!(matches!(
+        map_api_status("svc", 500, None),
+        ArgosError::Unreachable { .. }
+    ));
+    assert_eq!(parse_retry_after("  12 "), Some(12));
+    assert_eq!(parse_retry_after("Wed, 21 Oct 2026 07:28:00 GMT"), None);
+}
 
-    #[test]
-    fn offset_and_status_helpers() {
-        assert_eq!(offset_of(1, 10), 0);
-        assert_eq!(offset_of(4, 25), 75);
-        assert!(matches!(
-            map_api_status("svc", 429, Some(30)),
-            ArgosError::RateLimited {
-                status: 429,
-                retry_after_secs: Some(30),
-                ..
-            }
-        ));
-        assert!(matches!(
-            map_api_status("svc", 500, None),
-            ArgosError::Unreachable { .. }
-        ));
-        assert_eq!(parse_retry_after("  12 "), Some(12));
-        assert_eq!(parse_retry_after("Wed, 21 Oct 2026 07:28:00 GMT"), None);
-    }
-
-    #[tokio::test]
-    async fn pace_waits_for_the_previous_call() {
-        // Two calls to one upstream must be separated by the floor.
-        let start = Instant::now();
-        pace("test-upstream", Duration::from_millis(150)).await;
-        pace("test-upstream", Duration::from_millis(150)).await;
-        assert!(
-            start.elapsed() >= Duration::from_millis(100),
-            "the second call must respect the interval"
-        );
-    }
+#[tokio::test]
+async fn pace_waits_for_the_previous_call() {
+    // Two calls to one upstream must be separated by the floor.
+    let start = Instant::now();
+    pace("test-upstream", Duration::from_millis(150)).await;
+    pace("test-upstream", Duration::from_millis(150)).await;
+    assert!(
+        start.elapsed() >= Duration::from_millis(100),
+        "the second call must respect the interval"
+    );
 }
