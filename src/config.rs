@@ -20,6 +20,12 @@ pub struct Config {
     /// Optional Semantic Scholar API key (`ARGOS_SEMANTIC_SCHOLAR_KEY`).
     /// Keyless works without it, but anonymous traffic is throttled hard.
     pub semantic_scholar_key: Option<String>,
+    /// Optional Tavily Search API key (`ARGOS_TAVILY_API_KEY`).
+    /// When set, the `tavily` provider is enabled automatically.
+    pub tavily_api_key: Option<String>,
+    /// Optional Brave Search API key (`ARGOS_BRAVE_API_KEY`).
+    /// When set, the `brave_api` provider is enabled automatically.
+    pub brave_api_key: Option<String>,
     /// Maximum providers in the first metasearch wave.
     pub metasearch_initial: usize,
     /// Maximum providers considered across all fallback waves.
@@ -34,6 +40,8 @@ impl Default for Config {
             contact_email: None,
             github_token: None,
             semantic_scholar_key: None,
+            tavily_api_key: None,
+            brave_api_key: None,
             // Every implemented adapter is enabled by default; the `profile`
             // decides which family actually spends quota, so a broad list does
             // not mean a broad fanout.
@@ -191,6 +199,19 @@ impl Config {
         }
         if let Ok(raw) = std::env::var("ARGOS_SEMANTIC_SCHOLAR_KEY") {
             config.semantic_scholar_key = parse_secret(&raw);
+        }
+        if let Ok(raw) = std::env::var("ARGOS_TAVILY_API_KEY") {
+            config.tavily_api_key = parse_secret(&raw);
+            if config.tavily_api_key.is_some() && !config.providers.iter().any(|p| p == "tavily") {
+                config.providers.push("tavily".into());
+            }
+        }
+        if let Ok(raw) = std::env::var("ARGOS_BRAVE_API_KEY") {
+            config.brave_api_key = parse_secret(&raw);
+            if config.brave_api_key.is_some() && !config.providers.iter().any(|p| p == "brave_api")
+            {
+                config.providers.push("brave_api".into());
+            }
         }
         let initial = parse_count("ARGOS_META_INITIAL", config.metasearch_initial, 1, 10);
         let total = parse_count("ARGOS_META_TOTAL", config.metasearch_total, initial, 30);

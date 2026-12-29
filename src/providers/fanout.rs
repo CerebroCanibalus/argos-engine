@@ -23,6 +23,7 @@ use crate::providers::bing::BingProvider;
 use crate::providers::biorxiv::BioRxivProvider;
 use crate::providers::bluesky::BlueskyProvider;
 use crate::providers::brave::BraveProvider;
+use crate::providers::brave_api::BraveApiProvider;
 use crate::providers::clinicaltrials::ClinicalTrialsProvider;
 use crate::providers::clojars::ClojarsProvider;
 use crate::providers::coingecko::CoinGeckoProvider;
@@ -93,6 +94,7 @@ use crate::providers::slashdot::SlashdotProvider;
 use crate::providers::spice::SpiceProvider;
 use crate::providers::stackexchange::StackExchangeProvider;
 use crate::providers::stackoverflow::StackOverflowProvider;
+use crate::providers::tavily::TavilyProvider;
 use crate::providers::usgs::UsgsProvider;
 use crate::providers::wiby::WibyProvider;
 use crate::providers::wikidata::WikidataProvider;
@@ -145,6 +147,10 @@ impl Fanout {
                 "brave" => {
                     providers.push((name.clone(), Box::new(BraveProvider::new(config.clone()))))
                 }
+                "brave_api" => providers.push((
+                    name.clone(),
+                    Box::new(BraveApiProvider::new(config.clone())),
+                )),
 
                 "openalex" => providers.push((
                     name.clone(),
@@ -348,6 +354,9 @@ impl Fanout {
                     name.clone(),
                     Box::new(StackOverflowProvider::new(config.clone())),
                 )),
+                "tavily" => {
+                    providers.push((name.clone(), Box::new(TavilyProvider::new(config.clone()))))
+                }
                 "wikidata" => providers.push((
                     name.clone(),
                     Box::new(WikidataProvider::new(config.clone())),
@@ -905,7 +914,9 @@ fn provider_weight(name: &str) -> f64 {
         // HTML engines: measured quality from the 2026-09-24 audit.
         "bing" => 0.45,
         "duckduckgo" => 0.9,
+        "tavily" => 1.2,
         "brave" => 1.05,
+        "brave_api" => 1.15,
         // Curated academic indexes: high trust, distinct families.
         "openalex" => 1.15,
         "crossref" => 1.1,

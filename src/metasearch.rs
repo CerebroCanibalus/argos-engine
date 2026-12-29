@@ -874,6 +874,14 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             74,
             vec![ProviderCategory::Code],
         ),
+        "tavily" => (
+            ProviderKind::Api,
+            ProviderPolicy::UserKey,
+            CostClass::FreeTier,
+            "tavily",
+            108,
+            vec![ProviderCategory::General],
+        ),
         "wikidata" => (
             ProviderKind::Api,
             ProviderPolicy::Vertical,
