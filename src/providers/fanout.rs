@@ -712,32 +712,10 @@ impl Fanout {
         }
 
         if merged.is_empty() {
-            // Degraded fallback: if providers returned results but all were
-            // filtered, return the best-effort matches instead of a hard error.
-            if !rejected_results.is_empty() && rejected_results.iter().any(|(s, _)| *s >= 0.05) {
-                rejected_results.sort_by(|a, b| b.0.total_cmp(&a.0));
-                let mut best: Vec<SearchResult> = rejected_results
-                    .into_iter()
-                    .filter(|(s, _)| *s >= 0.05)
-                    .take(limit)
-                    .map(|(_, r)| r)
-                    .collect();
-                // Dedup by canonical URL.
-                let mut seen = HashSet::new();
-                best.retain(|r| seen.insert(normalize_url(&r.url)));
-                if !best.is_empty() {
-                    warnings.push(format!(
-                        "best-effort: all {} result(s) failed the strict quality gate; returning top {} by relevance score",
-                        total_rejected,
-                        best.len()
-                    ));
-                    return Ok(SearchOutcome {
-                        results: best,
-                        providers,
-                        warnings,
-                    });
-                }
-            }
+            // Never surface results that failed the quality gate: the old
+            // "best-effort" pass-through returned junk (e.g. brand homepages)
+            // that the lexical/domain gate had just rejected. An honest
+            // NoUsableResults lets the profile hand-off pick another family.
             return Err(ArgosError::NoUsableResults {
                 returned: total_returned,
                 rejected: total_rejected,

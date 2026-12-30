@@ -3,12 +3,11 @@ use flojo_mcp::prelude::*;
 use crate::config::Config;
 use crate::error::ArgosError;
 use crate::limits::{clamp_limit, clamp_page};
-use crate::metasearch::MetasearchRouter;
 use crate::quality;
 use crate::types::SearchOutcome;
 
 #[tool(
-    description = "Web and academic search through a native metasearch router. `profile` picks the provider family: 'general' (default) uses keyless web engines (DuckDuckGo, Bing, Brave); 'academic' uses keyless public APIs (OpenAlex, Crossref, arXiv). The router runs a bounded first wave, fuses rankings with weighted RRF and canonical URL dedup, and immediately falls back to the next eligible provider when one rate-limits. Identical queries reuse a short local cache. Returns {results, providers (per-provider status), warnings} so the agent sees which engines contributed, which were empty, which were filtered, and which errored - the fanout never silently hides a missing provider. Compact results: url, source (hostname), title, snippet, engine. Optional `domains` strictly filters returned hosts and also adds site: hints upstream; rejected results are reported, never silently leaked.",
+    description = "Metasearch through a native router. `profile` is REQUIRED and picks the provider family: 'web' (DuckDuckGo, Bing, Brave, optional Tavily/Brave API, indie web), 'academic' (OpenAlex, Crossref, arXiv, PubMed...), 'code' (GitHub, registries, Stack Exchange), 'news' (GDELT, Hacker News, Reddit...), 'knowledge' (Wikipedia, Wikidata, Internet Archive...), 'data' (weather, FX, countries, food, quakes...), 'media' (MusicBrainz, iTunes), 'local' (Nominatim, Zippopotam). Pick the most specific profile: there is no catch-all. If the chosen family yields no usable results, it hands the query to a related profile (e.g. web -> knowledge) and says so in warnings. Results are fused with weighted RRF and canonical URL dedup; providers that error or rate-limit are reported, never silently hidden. Compact results: url, source (hostname), title, snippet, engine. Optional `domains` strictly filters returned hosts and adds site: hints upstream.",
     read_only_hint = true,
     destructive_hint = false,
     idempotent_hint = true,
@@ -19,7 +18,7 @@ pub async fn search(
     limit: Option<usize>,
     page: Option<usize>,
     domains: Option<Vec<String>>,
-    profile: Option<String>,
+    profile: String,
     freshness: Option<String>,
     strict: Option<bool>,
 ) -> Result<SearchOutcome, ToolError> {
@@ -30,12 +29,14 @@ pub async fn search(
         return Err(ArgosError::InvalidQuery("query must not be empty".into()).into());
     }
 
-    let profile = profile
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .unwrap_or(crate::metasearch::DEFAULT_PROFILE)
-        .to_ascii_lowercase();
+    let profile = profile.trim().to_ascii_lowercase();
+    if profile.is_empty() {
+        return Err(ArgosError::InvalidQuery(format!(
+            "profile is required; available profiles: {}",
+            crate::metasearch::PROFILE_IDS.join(", ")
+        ))
+        .into());
+    }
 
     let freshness = match freshness
         .as_deref()
@@ -63,19 +64,17 @@ pub async fn search(
     let provider_query = quality::scoped_query(&rewritten_query, &domains);
 
     let config = Config::from_env();
-    // Profile is validated before any provider is contacted: a typo must never
-    // cost provider quota.
-    let router = MetasearchRouter::for_profile(&config, &profile)?;
-    let mut outcome = router
-        .run(
-            &provider_query,
-            &relevance_query,
-            clamp_limit(limit),
-            clamp_page(page),
-            &domains,
-            strict,
-        )
-        .await?;
+    let mut outcome = crate::metasearch::search_with_handoff(
+        &config,
+        &profile,
+        &provider_query,
+        &relevance_query,
+        clamp_limit(limit),
+        clamp_page(page),
+        &domains,
+        strict,
+    )
+    .await?;
 
     // Freshness filter (heuristic: uses published_at or a 4-digit year in the
     // snippet/title/url). Results without any date pass through.

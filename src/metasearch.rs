@@ -50,11 +50,13 @@ struct CacheEntry {
 #[allow(dead_code)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ProviderCategory {
-    General,
+    Web,
     Academic,
     Code,
     News,
     Knowledge,
+    Data,
+    Media,
     Local,
 }
 
@@ -246,11 +248,11 @@ pub struct ProviderRegistry {
 }
 
 impl ProviderRegistry {
-    /// Build the `general` registry with injected state (deterministic tests).
+    /// Build the `web` registry with injected state (deterministic tests).
     #[cfg(test)]
     pub fn from_config_with_state(config: &Config, states: SharedProviderStates) -> Self {
-        Self::for_profile_with_state(config, states, DEFAULT_PROFILE)
-            .expect("the default profile is always a valid registry build")
+        Self::for_profile_with_state(config, states, "web")
+            .expect("the web profile is always a valid registry build")
     }
 
     /// Build the registry for one profile, filtering configured providers by
@@ -414,6 +416,102 @@ impl ProviderRegistry {
 
 /// Router used by the search tool. It preserves the current Fanout providers
 /// while selecting only currently eligible IDs.
+/// Run a search on `profile`, and when that family yields no usable results,
+/// hand the query to the related profiles in order.
+///
+/// This is the "profiles pass results to each other" contract: the requested
+/// profile is always tried first; only when it cannot answer (no usable
+/// results, rate limits, no eligible provider, or an empty result set) do the
+/// related profiles run. The winner's results are returned with a warning
+/// explaining the hand-off, and every attempted provider is listed so the
+/// caller can see what happened.
+#[allow(clippy::too_many_arguments)]
+pub async fn search_with_handoff(
+    config: &Config,
+    profile: &str,
+    provider_query: &str,
+    relevance_query: &str,
+    limit: usize,
+    page: usize,
+    domains: &[String],
+    strict: bool,
+) -> Result<SearchOutcome, ArgosError> {
+    if profile_categories(profile).is_none() {
+        return Err(ArgosError::InvalidQuery(format!(
+            "unknown profile {profile:?}; available profiles: {}",
+            PROFILE_IDS.join(", ")
+        )));
+    }
+
+    let mut warnings: Vec<String> = Vec::new();
+    let mut attempted_providers: Vec<ProviderEntry> = Vec::new();
+    let mut last_error: Option<ArgosError> = None;
+
+    let chain = std::iter::once(profile).chain(fallback_profiles(profile).iter().copied());
+    for candidate in chain {
+        let router = match MetasearchRouter::for_profile(config, candidate) {
+            Ok(router) => router,
+            Err(error) => {
+                last_error = Some(error);
+                continue;
+            }
+        };
+        match router
+            .run(
+                provider_query,
+                relevance_query,
+                limit,
+                page,
+                domains,
+                strict,
+            )
+            .await
+        {
+            Ok(mut outcome) if !outcome.results.is_empty() => {
+                if candidate != profile {
+                    warnings.push(format!(
+                        "handoff: profile `{profile}` gave no usable results; using `{candidate}`"
+                    ));
+                }
+                let mut providers = attempted_providers;
+                for entry in outcome.providers {
+                    if !providers.iter().any(|existing| existing.name == entry.name) {
+                        providers.push(entry);
+                    }
+                }
+                outcome.providers = providers;
+                let mut combined = warnings;
+                combined.append(&mut outcome.warnings);
+                outcome.warnings = combined;
+                return Ok(outcome);
+            }
+            Ok(outcome) => {
+                warnings.extend(outcome.warnings);
+                for entry in outcome.providers {
+                    if !attempted_providers
+                        .iter()
+                        .any(|existing| existing.name == entry.name)
+                    {
+                        attempted_providers.push(entry);
+                    }
+                }
+            }
+            Err(ArgosError::InvalidQuery(message)) => {
+                return Err(ArgosError::InvalidQuery(message));
+            }
+            Err(error) => {
+                warnings.push(format!("profile `{candidate}`: {error}"));
+                last_error = Some(error);
+            }
+        }
+    }
+
+    Err(last_error.unwrap_or(ArgosError::NoUsableResults {
+        returned: 0,
+        rejected: 0,
+    }))
+}
+
 pub struct MetasearchRouter {
     registry: ProviderRegistry,
     fanout: Fanout,
@@ -640,20 +738,52 @@ fn cache_put(cache: &SharedSearchCache, key: CacheKey, outcome: &SearchOutcome) 
     );
 }
 
-/// Profile used when the caller does not ask for one.
-pub const DEFAULT_PROFILE: &str = "general";
+/// Profiles a caller may request, in documentation order. `profile` is a
+/// required argument: there is no catch-all profile, because a grab-bag
+/// profile always degrades to the most generic providers.
+pub const PROFILE_IDS: &[&str] = &[
+    "web",
+    "academic",
+    "code",
+    "news",
+    "knowledge",
+    "data",
+    "media",
+    "local",
+];
 
-/// Profiles a caller may request, in documentation order.
-pub const PROFILE_IDS: &[&str] = &["general", "academic", "code", "news", "knowledge"];
+/// Related profiles tried, in order, when a profile yields no usable results.
+///
+/// Profiles stay disjoint and honest: a profile never silently pulls in
+/// unrelated providers. Instead, when the requested family cannot answer
+/// (no usable results, everything rate-limited, or no eligible provider), the
+/// router hands the search to the next related family and returns its results
+/// with a warning explaining the hand-off.
+pub fn fallback_profiles(profile: &str) -> &'static [&'static str] {
+    match profile {
+        "web" => &["knowledge"],
+        "knowledge" => &["web", "academic"],
+        "academic" => &["knowledge", "web"],
+        "code" => &["academic", "knowledge"],
+        "news" => &["web", "knowledge"],
+        "data" => &["knowledge"],
+        "media" => &["knowledge"],
+        "local" => &["knowledge"],
+        _ => &[],
+    }
+}
 
 /// Categories served by each profile.
 fn profile_categories(profile: &str) -> Option<Vec<ProviderCategory>> {
     match profile {
-        "general" => Some(vec![ProviderCategory::General, ProviderCategory::Local]),
+        "web" => Some(vec![ProviderCategory::Web]),
         "academic" => Some(vec![ProviderCategory::Academic]),
         "code" => Some(vec![ProviderCategory::Code]),
         "news" => Some(vec![ProviderCategory::News]),
         "knowledge" => Some(vec![ProviderCategory::Knowledge]),
+        "data" => Some(vec![ProviderCategory::Data]),
+        "media" => Some(vec![ProviderCategory::Media]),
+        "local" => Some(vec![ProviderCategory::Local]),
         _ => None,
     }
 }
@@ -666,7 +796,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "ddg_mixed",
             100,
-            vec![ProviderCategory::General],
+            vec![ProviderCategory::Web],
         ),
         "bing" => (
             ProviderKind::Html,
@@ -674,7 +804,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "bing",
             85,
-            vec![ProviderCategory::General],
+            vec![ProviderCategory::Web],
         ),
         "brave" => (
             ProviderKind::Html,
@@ -682,7 +812,15 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "brave",
             95,
-            vec![ProviderCategory::General],
+            vec![ProviderCategory::Web],
+        ),
+        "brave_api" => (
+            ProviderKind::Api,
+            ProviderPolicy::UserKey,
+            CostClass::FreeTier,
+            "brave_api",
+            110,
+            vec![ProviderCategory::Web],
         ),
         // Public bibliographic APIs. Distinct index families on purpose: RRF
         // only rewards agreement when the agreeing sources are independent.
@@ -784,7 +922,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "wikimedia",
             80,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Knowledge],
         ),
         "gdelt" => (
             ProviderKind::Api,
@@ -880,7 +1018,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::FreeTier,
             "tavily",
             108,
-            vec![ProviderCategory::General],
+            vec![ProviderCategory::Web],
         ),
         "wikidata" => (
             ProviderKind::Api,
@@ -888,7 +1026,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "wikidata",
             85,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Knowledge],
         ),
         "openlibrary" => (
             ProviderKind::Api,
@@ -896,7 +1034,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "openlibrary",
             80,
-            vec![ProviderCategory::Knowledge, ProviderCategory::Academic],
+            vec![ProviderCategory::Knowledge],
         ),
         "hackernews" => (
             ProviderKind::Api,
@@ -936,7 +1074,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "internetarchive",
             72,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Knowledge],
         ),
         "gutendex" => (
             ProviderKind::Api,
@@ -944,7 +1082,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "gutendex",
             70,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Knowledge],
         ),
         "nominatim" => (
             ProviderKind::Api,
@@ -952,7 +1090,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "nominatim",
             68,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Local],
         ),
         "restcountries" => (
             ProviderKind::Api,
@@ -960,7 +1098,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "restcountries",
             66,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Data],
         ),
         "musicbrainz" => (
             ProviderKind::Api,
@@ -968,7 +1106,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "musicbrainz",
             64,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Media],
         ),
         "openfoodfacts" => (
             ProviderKind::Api,
@@ -976,7 +1114,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "openfoodfacts",
             62,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Data],
         ),
         "coingecko" => (
             ProviderKind::Api,
@@ -984,7 +1122,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "coingecko",
             60,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Data],
         ),
         "metacpan" => (
             ProviderKind::Api,
@@ -1080,7 +1218,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "worldbank",
             60,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Data],
         ),
         "plos" => (
             ProviderKind::Api,
@@ -1096,7 +1234,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "frankfurter",
             60,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Data],
         ),
         "openmeteo" => (
             ProviderKind::Api,
@@ -1104,7 +1242,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "openmeteo",
             58,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Data],
         ),
         "usgs" => (
             ProviderKind::Api,
@@ -1112,7 +1250,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "usgs",
             56,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Data],
         ),
         "itunes" => (
             ProviderKind::Api,
@@ -1120,7 +1258,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "itunes",
             70,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Media],
         ),
         "dbpedia" => (
             ProviderKind::Api,
@@ -1128,7 +1266,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "dbpedia",
             68,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Knowledge],
         ),
         "wikisource" => (
             ProviderKind::Api,
@@ -1136,7 +1274,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "wikisource",
             64,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Knowledge],
         ),
         "wikimediacommons" => (
             ProviderKind::Api,
@@ -1144,7 +1282,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "wikimediacommons",
             62,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Knowledge],
         ),
         "hashnode" => (
             ProviderKind::Api,
@@ -1152,7 +1290,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "hashnode",
             60,
-            vec![ProviderCategory::Knowledge, ProviderCategory::General],
+            vec![ProviderCategory::Knowledge],
         ),
         "conda" => (
             ProviderKind::Api,
@@ -1272,7 +1410,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "zippopotam",
             64,
-            vec![ProviderCategory::Knowledge],
+            vec![ProviderCategory::Local],
         ),
         "wiby" => (
             ProviderKind::Html,
@@ -1280,7 +1418,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "wiby",
             58,
-            vec![ProviderCategory::General],
+            vec![ProviderCategory::Web],
         ),
         "mwmbl" => (
             ProviderKind::Api,
@@ -1288,7 +1426,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "mwmbl",
             56,
-            vec![ProviderCategory::General],
+            vec![ProviderCategory::Web],
         ),
         "marginalia" => (
             ProviderKind::Api,
@@ -1296,7 +1434,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "marginalia",
             54,
-            vec![ProviderCategory::General],
+            vec![ProviderCategory::Web],
         ),
         "hnalgolia" => (
             ProviderKind::Api,
@@ -1312,7 +1450,7 @@ fn builtin_manifest(id: &str) -> Option<ProviderManifest> {
             CostClass::Free,
             "wikipedia",
             75,
-            vec![ProviderCategory::General, ProviderCategory::Knowledge],
+            vec![ProviderCategory::Knowledge],
         ),
         "inspirehep" => (
             ProviderKind::Api,
@@ -1464,10 +1602,10 @@ mod tests {
     }
 
     #[test]
-    fn profiles_select_disjoint_provider_families() {
+    fn profiles_are_disjoint_and_web_is_clean() {
         let config = Config::default();
-        let general = ProviderRegistry::for_profile_with_state(&config, state(), "general")
-            .expect("general profile");
+        let web =
+            ProviderRegistry::for_profile_with_state(&config, state(), "web").expect("web profile");
         let academic = ProviderRegistry::for_profile_with_state(&config, state(), "academic")
             .expect("academic profile");
         let code = ProviderRegistry::for_profile_with_state(&config, state(), "code")
@@ -1476,151 +1614,87 @@ mod tests {
             .expect("news profile");
         let knowledge = ProviderRegistry::for_profile_with_state(&config, state(), "knowledge")
             .expect("knowledge profile");
+        let data = ProviderRegistry::for_profile_with_state(&config, state(), "data")
+            .expect("data profile");
+        let media = ProviderRegistry::for_profile_with_state(&config, state(), "media")
+            .expect("media profile");
+        let local = ProviderRegistry::for_profile_with_state(&config, state(), "local")
+            .expect("local profile");
 
-        // Members are ordered by measured trust, and families must not leak into
-        // each other: an academic search must never spend HTML engine quota.
+        // `web` is the open-web profile and must contain ONLY web engines,
+        // never the encyclopedic/data grab-bag that `general` used to hide.
         assert_eq!(
-            general.members(),
-            vec![
-                "duckduckgo",
-                "brave",
-                "bing",
-                "wikidata",
-                "wikimedia",
-                "wikipedia",
-                "internetarchive",
-                "gutendex",
-                "itunes",
-                "nominatim",
-                "dbpedia",
-                "restcountries",
-                "musicbrainz",
-                "wikisource",
-                "openfoodfacts",
-                "wikimediacommons",
-                "hashnode",
-                "wiby",
-                "mwmbl",
-                "marginalia"
-            ]
+            web.members(),
+            vec!["duckduckgo", "brave", "bing", "wiby", "mwmbl", "marginalia"]
         );
-        assert_eq!(
+
+        // Representative members of each specialized profile.
+        for member in ["openalex", "crossref", "arxiv", "pubmed"] {
+            assert!(
+                academic.members().contains(&member.to_string()),
+                "{member} in academic"
+            );
+        }
+        for member in ["github", "crates", "npm", "maven"] {
+            assert!(
+                code.members().contains(&member.to_string()),
+                "{member} in code"
+            );
+        }
+        for member in ["hackernews", "gdelt", "reddit"] {
+            assert!(
+                news.members().contains(&member.to_string()),
+                "{member} in news"
+            );
+        }
+        for member in ["wikipedia", "wikidata", "wikimedia", "dbpedia"] {
+            assert!(
+                knowledge.members().contains(&member.to_string()),
+                "{member} in knowledge"
+            );
+        }
+        assert!(data.members().contains(&"openmeteo".to_string()));
+        assert!(media.members().contains(&"musicbrainz".to_string()));
+        assert!(local.members().contains(&"nominatim".to_string()));
+
+        // Every provider belongs to at most one profile: families never leak.
+        let profiles: Vec<Vec<String>> = vec![
+            web.members(),
             academic.members(),
-            vec![
-                "openalex",
-                "crossref",
-                "openlibrary",
-                "dblp",
-                "arxiv",
-                "biorxiv",
-                "base",
-                "figshare",
-                "inspirehep",
-                "europe_pmc",
-                "openaire",
-                "datacite",
-                "openreview",
-                "orcid",
-                "osf",
-                "core",
-                "zenodo",
-                "hal",
-                "mathoverflow",
-                "pmc",
-                "doaj",
-                "pubmed",
-                "clinicaltrials",
-                "physics",
-                "plos",
-                "semantic_scholar"
-            ]
-        );
-        assert_eq!(
             code.members(),
-            vec![
-                "github",
-                "crates",
-                "maven",
-                "npm",
-                "nuget",
-                "rubygems",
-                "metacpan",
-                "hex",
-                "aur",
-                "stackoverflow",
-                "dockerhub",
-                "gopkg",
-                "homebrew",
-                "serverfault",
-                "clojars",
-                "packagist",
-                "wordpress",
-                "conda",
-                "superuser",
-                "cran",
-                "repology",
-                "askubuntu",
-                "archlinux",
-                "spice"
-            ]
-        );
-        assert_eq!(
             news.members(),
-            vec![
-                "hackernews",
-                "lobsters",
-                "devto",
-                "gdelt",
-                "reddit",
-                "mastodon",
-                "bluesky",
-                "lemmy",
-                "googlenews",
-                "hnalgolia",
-                "bbc",
-                "guardian",
-                "nyt",
-                "slashdot"
-            ]
-        );
-        assert_eq!(
             knowledge.members(),
-            vec![
-                "wikidata",
-                "wikimedia",
-                "openlibrary",
-                "wikipedia",
-                "internetarchive",
-                "freedictionary",
-                "gutendex",
-                "itunes",
-                "wiktionary",
-                "nominatim",
-                "dbpedia",
-                "datamuse",
-                "restcountries",
-                "opentrivia",
-                "musicbrainz",
-                "wikisource",
-                "zippopotam",
-                "openfoodfacts",
-                "wikimediacommons",
-                "coingecko",
-                "worldbank",
-                "frankfurter",
-                "hashnode",
-                "openmeteo",
-                "usgs"
-            ]
-        );
-
-        for other in [academic.members(), code.members(), news.members()] {
-            for id in &other {
+            data.members(),
+            media.members(),
+            local.members(),
+        ];
+        let mut seen = std::collections::HashSet::new();
+        for members in &profiles {
+            for id in members {
                 assert!(
-                    !general.members().contains(id),
+                    seen.insert(id.clone()),
                     "{id} must not appear in two profiles"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn web_profile_excludes_lookup_and_encyclopedia_providers() {
+        let config = Config::default();
+        let web =
+            ProviderRegistry::for_profile_with_state(&config, state(), "web").expect("web profile");
+        for generic in [
+            "itunes",
+            "nominatim",
+            "wikidata",
+            "wikipedia",
+            "openfoodfacts",
+        ] {
+            assert!(
+                !web.members().contains(&generic.to_string()),
+                "{generic} must not pollute the web profile"
+            );
         }
     }
 
@@ -1639,7 +1713,7 @@ mod tests {
             providers: vec!["bing".into()],
             ..Config::default()
         };
-        // `bing` is General-only, so `academic` has no category members.
+        // `bing` is Web-only, so `academic` has no category members.
         let academic = ProviderRegistry::for_profile_with_state(&config, state(), "academic")
             .expect("academic profile");
         assert_eq!(academic.members(), vec!["bing"]);
@@ -1665,7 +1739,7 @@ mod tests {
     fn search_cache_round_trips_a_successful_outcome() {
         let cache: SharedSearchCache = Arc::new(Mutex::new(HashMap::new()));
         let key = CacheKey {
-            profile: "general".into(),
+            profile: "web".into(),
             query: "rust async runtime".into(),
             limit: 5,
             page: 1,
@@ -1678,7 +1752,7 @@ mod tests {
         };
         cache_put(&cache, key.clone(), &outcome);
         assert!(cache_get(&cache, &key).is_some());
-        // A different profile must never reuse the general-web entry.
+        // A different profile must never reuse the web entry.
         assert!(
             cache_get(
                 &cache,
@@ -1695,7 +1769,7 @@ mod tests {
     fn expired_cache_entries_are_dropped_on_read() {
         let cache: SharedSearchCache = Arc::new(Mutex::new(HashMap::new()));
         let key = CacheKey {
-            profile: "general".into(),
+            profile: "web".into(),
             query: "stale".into(),
             limit: 5,
             page: 1,

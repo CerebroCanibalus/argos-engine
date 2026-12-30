@@ -64,6 +64,11 @@ pub enum ArgosError {
     /// The payload did not match the expected contract.
     #[error("unexpected payload: {0}")]
     Decode(String),
+
+    /// A download failed or was refused for safety (bad URL, blocked host,
+    /// size limit, checksum mismatch, unsafe path, file already exists).
+    #[error("download failed: {0}")]
+    Download(String),
 }
 
 impl From<ArgosError> for ToolError {
@@ -103,6 +108,10 @@ impl From<ArgosError> for ToolError {
                 "providers": providers,
             })),
             ArgosError::Decode(_) => tool_error,
+            ArgosError::Download(message) => tool_error.with_data(json!({
+                "hint": "Check the URL, the target directory, the size/checksum limits, or pass overwrite=true. Downloads never leave the download directory.",
+                "reason": message,
+            })),
         }
     }
 }

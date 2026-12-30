@@ -12,7 +12,6 @@ use futures::future::join_all;
 
 use crate::config::Config;
 use crate::error::ArgosError;
-use crate::metasearch::MetasearchRouter;
 use crate::quality;
 use crate::types::{ProviderEntry, ResearchOutcome, ResearchStats, SearchResult};
 
@@ -50,9 +49,11 @@ pub async fn run(
             let config = config.clone();
             let rq = q.clone();
             async move {
-                let router = MetasearchRouter::for_profile(&config, &profile)?;
                 let pq = quality::scoped_query(&crate::query_rewrite::rewrite(&q), &domains);
-                router.run(&pq, &rq, limit, 1, &domains, strict).await
+                crate::metasearch::search_with_handoff(
+                    &config, &profile, &pq, &rq, limit, 1, &domains, strict,
+                )
+                .await
             }
         })
         .collect();

@@ -8,7 +8,7 @@ use crate::research as research_engine;
 use crate::types::ResearchOutcome;
 
 #[tool(
-    description = "Multi-query research: widens recall by running several heuristic variants of the question in parallel (synonym expansion, comparison splitting, keyword condensation, intent templates) and fuses their results with cross-query consensus scoring and canonical URL dedup. Returns a compact digest: {results, queries (the sub-queries run), providers, warnings, stats (queries_run, unique_sources, overlap, total_raw)}. No LLM synthesis is performed; this is a multi-query search fusion, not a prose answer. Use `search` for a single focused query.",
+    description = "Multi-query research: widens recall by running several heuristic variants of the question in parallel (synonym expansion, comparison splitting, keyword condensation, intent templates) and fuses their results with cross-query consensus scoring and canonical URL dedup. `profile` is REQUIRED (web, academic, code, news, knowledge, data, media, local); choose the specific family for the topic. Each sub-query hands off to a related profile when its own family yields no usable results. Returns a compact digest: {results, queries (the sub-queries run), providers, warnings, stats (queries_run, unique_sources, overlap, total_raw)}. No LLM synthesis is performed; this is a multi-query search fusion, not a prose answer. Use `search` for a single focused query.",
     read_only_hint = true,
     destructive_hint = false,
     idempotent_hint = true,
@@ -19,7 +19,7 @@ pub async fn research(
     limit: Option<usize>,
     max_queries: Option<usize>,
     domains: Option<Vec<String>>,
-    profile: Option<String>,
+    profile: String,
     freshness: Option<String>,
     strict: Option<bool>,
 ) -> Result<ResearchOutcome, ToolError> {
@@ -28,12 +28,14 @@ pub async fn research(
         return Err(ArgosError::InvalidQuery("query must not be empty".into()).into());
     }
 
-    let profile = profile
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .unwrap_or(crate::metasearch::DEFAULT_PROFILE)
-        .to_ascii_lowercase();
+    let profile = profile.trim().to_ascii_lowercase();
+    if profile.is_empty() {
+        return Err(ArgosError::InvalidQuery(format!(
+            "profile is required; available profiles: {}",
+            crate::metasearch::PROFILE_IDS.join(", ")
+        ))
+        .into());
+    }
 
     let freshness = match freshness
         .as_deref()

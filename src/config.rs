@@ -26,6 +26,10 @@ pub struct Config {
     /// Optional Brave Search API key (`ARGOS_BRAVE_API_KEY`).
     /// When set, the `brave_api` provider is enabled automatically.
     pub brave_api_key: Option<String>,
+    /// Root directory for `download` (default: <Downloads>/argos-engine).
+    pub download_dir: Option<std::path::PathBuf>,
+    /// Maximum bytes a single `download` may fetch (default 100 MiB).
+    pub download_max_bytes: u64,
     /// Maximum providers in the first metasearch wave.
     pub metasearch_initial: usize,
     /// Maximum providers considered across all fallback waves.
@@ -42,6 +46,8 @@ impl Default for Config {
             semantic_scholar_key: None,
             tavily_api_key: None,
             brave_api_key: None,
+            download_dir: None,
+            download_max_bytes: 100 * 1024 * 1024,
             // Every implemented adapter is enabled by default; the `profile`
             // decides which family actually spends quota, so a broad list does
             // not mean a broad fanout.
@@ -212,6 +218,17 @@ impl Config {
             {
                 config.providers.push("brave_api".into());
             }
+        }
+        if let Ok(raw) = std::env::var("ARGOS_DOWNLOAD_DIR") {
+            let trimmed = raw.trim();
+            if !trimmed.is_empty() {
+                config.download_dir = Some(std::path::PathBuf::from(trimmed));
+            }
+        }
+        if let Ok(raw) = std::env::var("ARGOS_DOWNLOAD_MAX_BYTES")
+            && let Ok(bytes) = raw.trim().parse::<u64>()
+        {
+            config.download_max_bytes = bytes.clamp(1024, 4 * 1024 * 1024 * 1024);
         }
         let initial = parse_count("ARGOS_META_INITIAL", config.metasearch_initial, 1, 10);
         let total = parse_count("ARGOS_META_TOTAL", config.metasearch_total, initial, 30);

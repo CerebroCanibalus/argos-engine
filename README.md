@@ -63,10 +63,11 @@ Or any MCP client (Claude Desktop, Cursor, Inspector…): command = the `argos-e
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search` | `query`, `limit?` (1-50, default 10), `page?`, `profile?` (`general`, `academic`, `code`, `news`, `knowledge`), `domains?` (`[String]`, e.g. `["kvrforums.com", "reddit.com"]`) | `{ results: [{ url, source, title, snippet, engine }], providers: [{name, kind: "ok"|"empty"|"filtered"|"rate_limited"|"unreachable", ...}], warnings: [...] }` |
-| `status` | `profile?` (same values) | `{ name, version, profile, providers: [{name, reachable}] }` |
+| `search` | `query`, `profile` (required: `web`, `academic`, `code`, `news`, `knowledge`, `data`, `media`, `local`), `limit?` (1-50, default 10), `page?`, `domains?` (`[String]`, e.g. `["kvrforums.com", "reddit.com"]`), `freshness?`, `strict?` | `{ results: [{ url, source, title, snippet, engine }], providers: [{name, kind: "ok"|"empty"|"filtered"|"rate_limited"|"unreachable", ...}], warnings: [...] }` |
+| `status` | `profile` (required, same values) | `{ name, version, profile, providers: [{name, reachable}] }` |
 | `extract` | `url`, `max_chars?` (100-12000, default 4000) | `{ url, title, text, truncated, cached }` |
-| `research` | `query`, `limit?` (1-50, default 10), `max_queries?` (1-6, default 3), `profile?`, `domains?`, `freshness?`, `strict?` | `{ results, queries, providers, warnings, stats: { queries_run, unique_sources, overlap, total_raw } }` |
+| `research` | `query`, `profile` (required), `limit?` (1-50, default 10), `max_queries?` (1-6, default 3), `domains?`, `freshness?`, `strict?` | `{ results, queries, providers, warnings, stats: { queries_run, unique_sources, overlap, total_raw } }` |
+| `download` | `url`, `filename?`, `directory?`, `max_bytes?`, `expected_sha256?`, `overwrite?` | `{ url, final_url, path, filename, bytes, sha256, content_type }` |
 
 All tools declare all four MCP annotations, so a client can tell before invoking
 that they are read-only, non-destructive, idempotent and open-world:
@@ -81,12 +82,16 @@ that they are read-only, non-destructive, idempotent and open-world:
 
 | Env var | Default | Meaning |
 |---|---|---|
-| `ARGOS_PROVIDERS` | 16 implemented adapters | Enabled adapters; the `profile` decides which family spends quota |
+| `ARGOS_PROVIDERS` | all implemented adapters | Enabled adapters; the `profile` decides which family spends quota |
+| `ARGOS_TAVILY_API_KEY` | _(unset)_ | Optional Tavily key; enables the `tavily` provider automatically |
+| `ARGOS_BRAVE_API_KEY` | _(unset)_ | Optional Brave Search API key; enables `brave_api` automatically |
+| `ARGOS_DOWNLOAD_DIR` | `<Downloads>/argos-engine` | Root directory for `download` |
+| `ARGOS_DOWNLOAD_MAX_BYTES` | `104857600` (100 MiB) | Maximum bytes per `download` |
 | `ARGOS_CONTACT_EMAIL` | _(unset)_ | Optional contact address for the OpenAlex/Crossref/PubMed polite pools. Not a key, no account |
 | `ARGOS_GITHUB_TOKEN` | _(unset)_ | Optional token; raises the GitHub Search quota from 60/h |
 | `ARGOS_SEMANTIC_SCHOLAR_KEY` | _(unset)_ | Optional key; anonymous traffic is throttled hard |
-| `ARGOS_META_INITIAL` | `2` | Maximum providers in the first native metasearch wave |
-| `ARGOS_META_TOTAL` | `5` | Maximum providers considered across fallback waves |
+| `ARGOS_META_INITIAL` | `3` | Maximum providers in the first native metasearch wave |
+| `ARGOS_META_TOTAL` | `3` | Maximum providers considered across fallback waves |
 
 ## The rate-limit reality (measured, not guessed)
 

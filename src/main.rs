@@ -50,7 +50,10 @@ mod tests {
     #[tokio::test]
     async fn status_reports_engine_identity() {
         let tester = FlojoTester::new(ArgosEngine::new());
-        let status: Status = tester.call_typed("status", json!({})).await.unwrap();
+        let status: Status = tester
+            .call_typed("status", json!({"profile": "web"}))
+            .await
+            .unwrap();
         assert_eq!(status.name, "argos-engine");
         assert_eq!(status.version, env!("CARGO_PKG_VERSION"));
     }
@@ -97,6 +100,10 @@ mod tests {
         assert!(
             names.iter().any(|n| n == "research"),
             "research tool missing: {names:?}"
+        );
+        assert!(
+            names.iter().any(|n| n == "download"),
+            "download tool missing: {names:?}"
         );
     }
 }

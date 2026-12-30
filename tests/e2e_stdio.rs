@@ -172,7 +172,7 @@ async fn status_reports_shape_over_the_wire() {
     host.send(r#"{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}"#)
         .await;
     host.send(
-        r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"status","arguments":{}}}"#,
+        r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"status","arguments":{"profile":"web"}}}"#,
     )
     .await;
     let response = host.receive(2).await;
@@ -183,12 +183,12 @@ async fn status_reports_shape_over_the_wire() {
     let status: Value = serde_json::from_str(&payload).expect("status payload must be JSON");
     assert_eq!(status["name"], "argos-engine");
     assert_eq!(status["version"], env!("CARGO_PKG_VERSION"));
-    assert_eq!(status["profile"], "general");
+    assert_eq!(status["profile"], "web");
     assert!(
         status["providers"]
             .as_array()
             .is_some_and(|p| !p.is_empty()),
-        "the general profile must probe at least one provider"
+        "the web profile must probe at least one provider"
     );
     host.shutdown().await;
 }
